@@ -2,14 +2,6 @@
 //  FloorLayerView.swift
 //  Bloom Map
 //
-//  Created by Vincent Gonska on 10/28/25.
-//
-
-
-//
-//  FloorLayerView.swift
-//  Bloom Map
-//
 //  Renders a single floor layer with parallax effects
 //
 
@@ -59,8 +51,11 @@ struct FloorLayerView: View {
     private var opacity: Double {
         if currentFloor == floorNumber {
             return 1.0
-        } else if abs(currentFloor - floorNumber) == 1 {
-            // Adjacent floors show at reduced opacity
+        } else if floorNumber == currentFloor + 1 {
+            // Show the floor directly below (higher floor number = deeper underground)
+            return Constants.Parallax.adjacentFloorOpacity
+        } else if currentFloor == Constants.Floors.maintenanceNumber && floorNumber == Constants.Floors.labsNumber {
+            // Special case: When on Maintenance (4), show Labs (3) above
             return Constants.Parallax.adjacentFloorOpacity
         } else {
             return 0

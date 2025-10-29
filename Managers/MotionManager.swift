@@ -10,6 +10,7 @@ import CoreMotion
 import Combine
 
 // MARK: - Motion Manager
+@MainActor
 class MotionManager: ObservableObject {
     private let motionManager = CMMotionManager()
     
@@ -26,14 +27,13 @@ class MotionManager: ObservableObject {
     func startMotionUpdates() {
         guard !isActive, motionManager.isDeviceMotionAvailable else { return }
         
-        motionManager.deviceMotionUpdateInterval = 0.01 // Constants.Motion.updateInterval
+        motionManager.deviceMotionUpdateInterval = Constants.Motion.updateInterval
         motionManager.startDeviceMotionUpdates(to: .main) { [weak self] data, error in
             guard let self = self, let data = data, error == nil else { return }
             
-            Task { @MainActor in
-                self.pitch = data.attitude.pitch
-                self.roll = data.attitude.roll
-            }
+            // Update directly - we're already on main thread via .main queue
+            self.pitch = data.attitude.pitch
+            self.roll = data.attitude.roll
         }
         
         isActive = true
@@ -47,6 +47,8 @@ class MotionManager: ObservableObject {
     }
     
     deinit {
-        stopMotionUpdates()
+        // CMMotionManager's stopDeviceMotionUpdates is thread-safe
+        // We can call it directly without going through the main actor
+        motionManager.stopDeviceMotionUpdates()
     }
 }
