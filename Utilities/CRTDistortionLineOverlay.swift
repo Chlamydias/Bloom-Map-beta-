@@ -1,8 +1,8 @@
 //
-//  CRTDistortionLine.swift
+//  CRTDistortionLineOverlay.swift
 //  Bloom Map
 //
-//  Created for CRT distortion effect with trailing static and chromatic aberration
+//  CRT distortion effect with trailing static and chromatic aberration
 //
 
 import SwiftUI
@@ -22,17 +22,20 @@ struct CRTDistortionLineOverlay: View {
     let blurHeight: CGFloat
     
     init(
-        speed: Double = 4.0,
-        height: CGFloat = 40,
-        intensity: CGFloat = 8,
-        staticTrailHeight: CGFloat = 100,
-        staticIntensity: Double = 0.6,
-        staticDensity: Double = 0.5,
+        speed: Double = Constants.CRTEffects.distortionSpeed,
+        height: CGFloat = Constants.CRTEffects.distortionHeight,
+        intensity: CGFloat = Constants.CRTEffects.distortionIntensity,
+        staticTrailHeight: CGFloat = Constants.CRTEffects.staticTrailHeight,
+        staticIntensity: Double = Constants.CRTEffects.staticIntensity,
+        staticDensity: Double = Constants.CRTEffects.staticDensity,
         chromaticAberrationEnabled: Bool = false,
-        chromaticStrength: Float = 2.0,
-        chromaticOffset: CGPoint = CGPoint(x: 1.0, y: 0.5),
-        blurRadius: CGFloat = 8.0,
-        blurHeight: CGFloat = 150
+        chromaticStrength: Float = Constants.CRTEffects.horizontalChromaticStrength,
+        chromaticOffset: CGPoint = CGPoint(
+            x: Constants.CRTEffects.chromaticOffsetX,
+            y: Constants.CRTEffects.chromaticOffsetY
+        ),
+        blurRadius: CGFloat = Constants.CRTEffects.blurRadius,
+        blurHeight: CGFloat = Constants.CRTEffects.blurHeight
     ) {
         self.speed = speed
         self.distortionHeight = height
@@ -50,13 +53,12 @@ struct CRTDistortionLineOverlay: View {
     var body: some View {
         GeometryReader { geometry in
             TimelineView(.animation) { timeline in
-                let progress = (timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: speed) / speed)
-                // Start above screen, end below screen for full travel
-                let startY: CGFloat = -distortionHeight
-                let endY: CGFloat = geometry.size.height + distortionHeight
-                let currentY = startY + (CGFloat(progress) * (endY - startY))
+                let progress = calculateProgress(from: timeline.date)
+                let currentY = calculateYPosition(
+                    progress: progress,
+                    screenHeight: geometry.size.height
+                )
                 
-                // Just the distortion band, no extra glow
                 DistortionBand(
                     position: currentY,
                     height: distortionHeight,
@@ -74,6 +76,19 @@ struct CRTDistortionLineOverlay: View {
             }
         }
         .ignoresSafeArea()
+    }
+    
+    /// Calculates the progress through the animation cycle (0.0 to 1.0)
+    private func calculateProgress(from date: Date) -> Double {
+        return date.timeIntervalSinceReferenceDate
+            .truncatingRemainder(dividingBy: speed) / speed
+    }
+    
+    /// Calculates the Y position based on progress and screen height
+    private func calculateYPosition(progress: Double, screenHeight: CGFloat) -> CGFloat {
+        let startY: CGFloat = -distortionHeight
+        let endY: CGFloat = screenHeight + distortionHeight
+        return startY + (CGFloat(progress) * (endY - startY))
     }
 }
 
@@ -101,7 +116,10 @@ struct DistortionBand: View {
                     density: staticDensity
                 )
                 .frame(width: geometry.size.width, height: staticTrailHeight)
-                .position(x: geometry.size.width / 2, y: position - (staticTrailHeight / 2))
+                .position(
+                    x: geometry.size.width / 2,
+                    y: position - (staticTrailHeight / 2)
+                )
                 .blendMode(.screen)
                 .conditionalChromaticAberration(
                     enabled: chromaticAberrationEnabled,
@@ -128,7 +146,7 @@ struct DistortionBand: View {
                     .blendMode(.plusLighter)
                     .conditionalChromaticAberration(
                         enabled: chromaticAberrationEnabled,
-                        strength: chromaticStrength * 0.5, // Reduced for glow
+                        strength: chromaticStrength * 0.5,
                         offset: chromaticOffset
                     )
                 
@@ -140,7 +158,7 @@ struct DistortionBand: View {
                     .blendMode(.plusLighter)
                     .conditionalChromaticAberration(
                         enabled: chromaticAberrationEnabled,
-                        strength: chromaticStrength * 0.05, // Enhanced for scan line
+                        strength: chromaticStrength * 0.05,
                         offset: chromaticOffset
                     )
             }
@@ -166,9 +184,10 @@ struct StaticTrail: View {
                 // Create static noise pattern
                 for y in stride(from: 0, to: size.height, by: stepY) {
                     // Calculate fade based on distance from scan line
-                    // y=0 is top (furthest from scan line), y=size.height is bottom (at scan line)
+                    // y=0 is top (furthest), y=size.height is bottom (at scan line)
                     let fadeProgress = y / size.height
-                    let alpha = fadeProgress * 0.15 * intensity // Densest at bottom (near scan line)
+                    // Densest at bottom (near scan line)
+                    let alpha = fadeProgress * 0.15 * intensity
                     
                     for x in stride(from: 0, to: size.width, by: stepX) {
                         // Generate pseudo-random value based on position and time
@@ -180,7 +199,7 @@ struct StaticTrail: View {
                         
                         if abs(noise) > threshold {
                             let brightness = abs(noise)
-                            let color = Color.green.opacity(brightness * alpha)
+                            let color = Color.crtGreen.opacity(brightness * alpha)
                             
                             let rect = CGRect(x: x, y: y, width: 3, height: 2)
                             context.fill(Path(rect), with: .color(color))
@@ -192,8 +211,71 @@ struct StaticTrail: View {
     }
 }
 
+// MARK: - Blur Mask Shape
+/// Reveals blurred content in a gradient around the scan line
+struct BlurMaskShape: View {
+    let position: CGFloat
+    let blurHeight: CGFloat
+    
+    var body: some View {
+        GeometryReader { geometry in
+            Rectangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            .clear,
+                            .black.opacity(0.2),
+                            .black.opacity(0.5),
+                            .black.opacity(0.8),
+                            .black.opacity(1.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: geometry.size.width, height: blurHeight)
+                .position(
+                    x: geometry.size.width / 2,
+                    y: position - (blurHeight / 2)
+                )
+        }
+    }
+}
+
+// MARK: - Intense Effects Mask
+/// Reveals intense effects (chromatic aberration and contrast) near scan line
+struct IntenseEffectsMask: View {
+    let position: CGFloat
+    let effectHeight: CGFloat
+    
+    var body: some View {
+        GeometryReader { geometry in
+            Rectangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            .clear,
+                            .black.opacity(0.0),
+                            .black.opacity(0.3),
+                            .black.opacity(0.5),
+                            .black.opacity(1.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: geometry.size.width, height: effectHeight)
+                .position(
+                    x: geometry.size.width / 2,
+                    y: position - (effectHeight / 2)
+                )
+        }
+    }
+}
+
 // MARK: - Chromatic Aberration Helper Extension
 extension View {
+    /// Conditionally applies chromatic aberration effect
     @ViewBuilder
     func conditionalChromaticAberration(
         enabled: Bool,
@@ -201,8 +283,6 @@ extension View {
         offset: CGPoint
     ) -> some View {
         if enabled {
-            // Use reasonable maxSampleOffset - enough for the effect but not huge
-            // Chromatic aberration typically needs 2-3x the strength value
             let maxOffset = CGFloat(strength) * 3.0 + 10
             self.layerEffect(
                 ShaderLibrary.chromaticAberration(
@@ -217,129 +297,54 @@ extension View {
     }
 }
 
-// MARK: - Blur Mask Shape (for revealing blurred content)
-struct BlurMaskShape: View {
-    let position: CGFloat
-    let blurHeight: CGFloat
-    
-    var body: some View {
-        GeometryReader { geometry in
-            Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            .clear,                    // Very top: no blur
-                            .black.opacity(0.2),       // Mid-top: slight blur
-                            .black.opacity(0.5),       // Mid: moderate blur
-                            .black.opacity(0.8),       // Bottom before line: lots of blur
-                            .black.opacity(1.0)        // At the line: maximum blur
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .frame(width: geometry.size.width, height: blurHeight)
-                // Position so the BOTTOM of the blur area is exactly at the scan line
-                .position(x: geometry.size.width / 2, y: position - (blurHeight / 2))
-        }
-    }
-}
-
-// MARK: - Intense Effects Mask (for chromatic aberration and contrast near scan line)
-struct IntenseEffectsMask: View {
-    let position: CGFloat
-    let effectHeight: CGFloat
-    
-    var body: some View {
-        GeometryReader { geometry in
-            Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            .clear,                     // Far from line: no effect
-                            .black.opacity(0.0),        // Starting to appear
-                            .black.opacity(0.3),        // Getting stronger
-                            .black.opacity(0.5),        // Near line: extreme effect
-                            .black.opacity(1.0)         // At line: extreme effect
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .frame(width: geometry.size.width, height: effectHeight)
-                // Position so the BOTTOM is at the scan line
-                .position(x: geometry.size.width / 2, y: position - (effectHeight / 2))
-        }
-    }
-}
-
-// MARK: - Extension for Easy Application
+// MARK: - View Extension for Easy Application
 extension View {
     /// Applies CRT distortion line effect with trailing static and optional chromatic aberration
-    /// - Parameters:
-    ///   - speed: Speed of the scan line (higher = faster)
-    ///   - height: Height of the distortion band
-    ///   - intensity: Intensity of the distortion effect
-    ///   - staticTrailHeight: Height of the static trail behind the scan line
-    ///   - staticIntensity: Opacity/intensity of the static (0.0 to 1.0)
-    ///   - staticDensity: Density of static particles (0.0 to 1.0, higher = more dense)
-    ///   - chromaticAberrationEnabled: Enable chromatic aberration effect
-    ///   - chromaticStrength: Strength of chromatic aberration (2.0 = subtle, 5.0 = strong)
-    ///   - chromaticOffset: Direction offset for RGB split (default: x=1.0, y=0.5)
-    ///   - blurRadius: Radius of the blur effect applied under the trail (default: 8.0)
-    ///   - blurHeight: Height of the blur area under the trail (default: 150)
-    ///   - intenseEffectsHeight: Height of the intense effects area near scan line (default: 120)
-    ///   - horizontalChromaticStrength: Strength of horizontal chromatic aberration near scan line (default: 8.0)
-    ///   - contrastIntensity: Intensity of contrast boost near scan line (default: 2.5)
     func crtDistortionLine(
-        speed: Double = 4.0,
-        height: CGFloat = 40,
-        intensity: CGFloat = 8,
-        staticTrailHeight: CGFloat = 100,
-        staticIntensity: Double = 0.6,
-        staticDensity: Double = 0.5,
+        speed: Double = Constants.CRTEffects.distortionSpeed,
+        height: CGFloat = Constants.CRTEffects.distortionHeight,
+        intensity: CGFloat = Constants.CRTEffects.distortionIntensity,
+        staticTrailHeight: CGFloat = Constants.CRTEffects.staticTrailHeight,
+        staticIntensity: Double = Constants.CRTEffects.staticIntensity,
+        staticDensity: Double = Constants.CRTEffects.staticDensity,
         chromaticAberrationEnabled: Bool = false,
-        chromaticStrength: Float = 2.0,
-        chromaticOffset: CGPoint = CGPoint(x: 1.0, y: 0.5),
-        blurRadius: CGFloat = 8.0,
-        blurHeight: CGFloat = 150,
-        intenseEffectsHeight: CGFloat = 120,
-        horizontalChromaticStrength: Float = 8.0,
-        contrastIntensity: Float = 2.5
+        chromaticStrength: Float = Constants.CRTEffects.horizontalChromaticStrength,
+        chromaticOffset: CGPoint = CGPoint(
+            x: Constants.CRTEffects.chromaticOffsetX,
+            y: Constants.CRTEffects.chromaticOffsetY
+        ),
+        blurRadius: CGFloat = Constants.CRTEffects.blurRadius,
+        blurHeight: CGFloat = Constants.CRTEffects.blurHeight,
+        intenseEffectsHeight: CGFloat = Constants.CRTEffects.intenseEffectsHeight,
+        horizontalChromaticStrength: Float = Constants.CRTEffects.horizontalChromaticStrength,
+        contrastIntensity: Float = Constants.CRTEffects.contrastIntensity
     ) -> some View {
         ZStack {
             // Original content (always visible)
             self
             
-            // Blurred version of content (masked to only show where trail is)
+            // Consolidated TimelineView for all effects
             TimelineView(.animation) { timeline in
-                let progress = (timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: speed) / speed)
+                let progress = (timeline.date.timeIntervalSinceReferenceDate
+                    .truncatingRemainder(dividingBy: speed) / speed)
                 let startY: CGFloat = -height
                 let endY: CGFloat = UIScreen.main.bounds.height + height
                 let currentY = startY + (CGFloat(progress) * (endY - startY))
                 
-                self
-                    .blur(radius: blurRadius)
-                    .mask(
-                        BlurMaskShape(position: currentY, blurHeight: blurHeight)
-                    )
-                    .allowsHitTesting(false)
-            }
-            
-            // Intense effects layer (chromatic aberration + contrast) near scan line
-            TimelineView(.animation) { timeline in
-                let progress = (timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: speed) / speed)
-                let startY: CGFloat = -height
-                let endY: CGFloat = UIScreen.main.bounds.height + height
-                let currentY = startY + (CGFloat(progress) * (endY - startY))
-                
-                self
-                    .horizontalChromaticAberration(strength: horizontalChromaticStrength)
-                    .extremeContrast(intensity: contrastIntensity)
-                    .mask(
-                        IntenseEffectsMask(position: currentY, effectHeight: intenseEffectsHeight)
-                    )
-                    .allowsHitTesting(false)
+                ZStack {
+                    // Blurred version of content (masked to only show where trail is)
+                    self
+                        .blur(radius: blurRadius)
+                        .mask(BlurMaskShape(position: currentY, blurHeight: blurHeight))
+                        .allowsHitTesting(false)
+                    
+                    // Intense effects layer (chromatic aberration + contrast) near scan line
+                    self
+                        .horizontalChromaticAberration(strength: horizontalChromaticStrength)
+                        .extremeContrast(intensity: contrastIntensity)
+                        .mask(IntenseEffectsMask(position: currentY, effectHeight: intenseEffectsHeight))
+                        .allowsHitTesting(false)
+                }
             }
             
             // CRT effects overlay (static, scan line, etc.)

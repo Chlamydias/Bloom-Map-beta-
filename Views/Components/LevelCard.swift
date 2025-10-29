@@ -1,12 +1,19 @@
+//
+//  LevelCard.swift
+//  Bloom Map
+//
+//  Card component for floor selection in the index view
+//
+
 import SwiftUI
 
 // MARK: - Level Card
 struct LevelCard: View {
     let levelName: String
-    let levelNameJapanese: String? // Optional Japanese level name
+    let levelNameJapanese: String?
     let floorNumber: Int
     let rooms: [String]
-    let roomsJapanese: [String]? // Optional Japanese translations
+    let roomsJapanese: [String]?
     let isSelected: Bool
     let haptic: UIImpactFeedbackGenerator
     let action: () -> Void
@@ -16,40 +23,50 @@ struct LevelCard: View {
             haptic.impactOccurred()
             action()
         }) {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: Constants.Layout.componentSpacing) {
                 // Level name with typewriter effect
                 TypewriterText(
                     levelName,
                     textJapanese: levelNameJapanese,
-                    font: .system(size: 20, weight: .heavy, design: .monospaced),
+                    font: .system(
+                        size: Constants.Typography.subtitleSize,
+                        weight: Constants.Typography.heavyWeight,
+                        design: .monospaced
+                    ),
                     color: isSelected ? Color.darkBorder : Color.coralRed,
-                    speed: 25
+                    speed: Constants.Typewriter.fastSpeed
                 )
-                .kerning(4)
+                .kerning(Constants.Typography.subtitleKerning)
                 .textCase(.uppercase)
                 
                 // Divider
                 Rectangle()
                     .fill(isSelected ? Color.darkBorder : Color.coralRed)
-                    .frame(height: 1)
+                    .frame(height: Constants.Layout.dividerHeight)
                 
                 // Room list with typewriter effect
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(rooms.enumerated()), id: \.element) { index, room in
                         HStack(spacing: 10) {
-                            Image(systemName: "arrowtriangle.forward.fill")
-                                .font(.system(size: 6))
-                                .foregroundColor(isSelected ? Color(red: 0x54/255, green: 0x13/255, blue: 0x14/255) : Color(red: 0xA7/255, green: 0x30/255, blue: 0x32/255))
+                            Image(systemName: Constants.Assets.System.arrowForward)
+                                .font(.system(size: Constants.Typography.smallSize))
+                                .foregroundColor(
+                                    isSelected ? Color.selectedBackground : Color.coralRedDimmed
+                                )
                             
                             TypewriterText(
                                 room,
-                                textJapanese: roomsJapanese?[safe: index], // Pass Japanese if available
-                                font: .system(size: 14, weight: .heavy, design: .monospaced),
+                                textJapanese: roomsJapanese?[safe: index],
+                                font: .system(
+                                    size: Constants.Typography.captionSize,
+                                    weight: Constants.Typography.heavyWeight,
+                                    design: .monospaced
+                                ),
                                 color: isSelected ? Color.darkBorder : Color.white,
-                                speed: 30,
-                                delay: Double(index) * 0.15 // Stagger each line by 0.15 seconds
+                                speed: Constants.Typewriter.veryFastSpeed,
+                                delay: Double(index) * Constants.Typewriter.lineStaggerDelay
                             )
-                            .kerning(2.2)
+                            .kerning(Constants.Typography.bodyKerning)
                             .textCase(.uppercase)
                         }
                     }
@@ -58,11 +75,11 @@ struct LevelCard: View {
                 Spacer()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .padding(22)
+            .padding(Constants.Layout.componentPadding)
             .background(isSelected ? Color.coralRed : Color.crtBackground)
             .overlay(
                 Rectangle()
-                    .stroke(Color.coralRed, lineWidth: 2)
+                    .stroke(Color.coralRed, lineWidth: Constants.UI.borderWidth)
             )
         }
         .buttonStyle(PlainButtonStyle())
@@ -71,7 +88,32 @@ struct LevelCard: View {
 
 // MARK: - Array Extension for Safe Subscript
 extension Array {
+    /// Safely access array elements by index
     subscript(safe index: Int) -> Element? {
         return indices.contains(index) ? self[index] : nil
     }
+}
+
+// MARK: - Preview
+#Preview {
+    let haptic = UIImpactFeedbackGenerator(style: .medium)
+    
+    return ZStack {
+        Color.crtBackground
+            .ignoresSafeArea()
+        
+        LevelCard(
+            levelName: "LABS",
+            levelNameJapanese: "研究所",
+            floorNumber: 3,
+            rooms: ["Surface Access", "Crossroads", "Storage", "Habitation", "Laboratories"],
+            roomsJapanese: ["地上アクセス", "交差点", "倉庫", "居住区", "研究室"],
+            isSelected: false,
+            haptic: haptic,
+            action: {}
+        )
+        .frame(width: 400, height: 400)
+        .padding()
+    }
+    .preferredColorScheme(.dark)
 }

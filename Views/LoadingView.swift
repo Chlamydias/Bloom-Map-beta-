@@ -5,15 +5,16 @@
 //  Created by Vincent Gonska on 10/22/25.
 //
 
-
 import SwiftUI
 
 // MARK: - Loading View
 struct LoadingView: View {
     @State private var bootText: String = ""
     @State private var showCursor = true
+    @State private var typewriterTimer: Timer?
+    @State private var cursorTimer: Timer?
     
-    let bootMessages = [
+    private let bootMessages = [
         "INITIALIZING SYSTEM...",
         "LOADING MAP DATA...",
         "CALIBRATING SENSORS...",
@@ -25,42 +26,68 @@ struct LoadingView: View {
             Color.crtBackground
                 .ignoresSafeArea()
             
-            VStack(spacing: 20) {
+            VStack(spacing: Constants.Layout.standardPadding) {
                 // CRT monitor frame
-                Image(systemName: "display")
-                    .font(.system(size: 80))
-                    .foregroundColor(.green)
-                    .shadow(color: .green.opacity(0.8), radius: 20)
+                Image(systemName: Constants.Assets.System.display)
+                    .font(.system(size: Constants.Loading.iconSize))
+                    .foregroundColor(.crtGreen)
+                    .shadow(
+                        color: .crtGreen.opacity(Constants.Loading.iconShadowOpacity),
+                        radius: Constants.Loading.iconShadowRadius
+                    )
                 
-                // Boot text
+                // Boot text with cursor
                 HStack(spacing: 0) {
                     Text(bootText)
-                        .font(.system(size: 18, weight: .bold, design: .monospaced))
-                        .foregroundColor(.green)
+                        .font(.system(
+                            size: Constants.Loading.textSize,
+                            weight: .bold,
+                            design: .monospaced
+                        ))
+                        .foregroundColor(.crtGreen)
                     
                     if showCursor {
                         Text("█")
-                            .font(.system(size: 18, weight: .bold, design: .monospaced))
-                            .foregroundColor(.green)
+                            .font(.system(
+                                size: Constants.Loading.textSize,
+                                weight: .bold,
+                                design: .monospaced
+                            ))
+                            .foregroundColor(.crtGreen)
                     }
                 }
-                .shadow(color: .green.opacity(0.6), radius: 8)
-                .frame(height: 30)
+                .shadow(
+                    color: .crtGreen.opacity(Constants.Loading.textShadowOpacity),
+                    radius: Constants.Loading.textShadowRadius
+                )
+                .frame(height: Constants.Loading.textHeight)
             }
         }
         .onAppear {
             startBootSequence()
             startCursorBlink()
         }
+        .onDisappear {
+            // Clean up timers to prevent memory leaks
+            typewriterTimer?.invalidate()
+            cursorTimer?.invalidate()
+            typewriterTimer = nil
+            cursorTimer = nil
+        }
     }
     
+    /// Starts the boot sequence animation
     private func startBootSequence() {
         var currentMessage = 0
         var currentChar = 0
         
-        Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { timer in
+        typewriterTimer = Timer.scheduledTimer(
+            withTimeInterval: Constants.Loading.typewriterDelay,
+            repeats: true
+        ) { [self] timer in
             guard currentMessage < bootMessages.count else {
                 timer.invalidate()
+                typewriterTimer = nil
                 return
             }
             
@@ -72,24 +99,32 @@ struct LoadingView: View {
                 currentChar += 1
             } else {
                 // Move to next message after a brief pause
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                timer.invalidate()
+                DispatchQueue.main.asyncAfter(deadline: .now() + Constants.Loading.messageDelay) {
                     currentMessage += 1
                     currentChar = 0
                     if currentMessage < bootMessages.count {
                         bootText = ""
+                        startBootSequence()
                     }
-                }
-                timer.invalidate()
-                if currentMessage < bootMessages.count {
-                    startBootSequence()
                 }
             }
         }
     }
     
+    /// Starts the cursor blink animation
     private func startCursorBlink() {
-        Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
+        cursorTimer = Timer.scheduledTimer(
+            withTimeInterval: Constants.Typewriter.cursorBlinkSpeed,
+            repeats: true
+        ) { _ in
             showCursor.toggle()
         }
     }
+}
+
+// MARK: - Preview
+#Preview {
+    LoadingView()
+        .preferredColorScheme(.dark)
 }

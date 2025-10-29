@@ -2,9 +2,8 @@
 //  ZoomableScrollView.swift
 //  Bloom Map
 //
-//  Created by Vincent Gonska on 10/22/25.
+//  Zoomable and scrollable container for map content
 //
-
 
 import SwiftUI
 
@@ -16,7 +15,13 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
     let initialCenterX: CGFloat
     let initialCenterY: CGFloat
     
-    init(zoomScale: Binding<CGFloat>, contentOffset: Binding<CGPoint>, initialCenterX: CGFloat, initialCenterY: CGFloat, @ViewBuilder content: () -> Content) {
+    init(
+        zoomScale: Binding<CGFloat>,
+        contentOffset: Binding<CGPoint>,
+        initialCenterX: CGFloat,
+        initialCenterY: CGFloat,
+        @ViewBuilder content: () -> Content
+    ) {
         self.content = content()
         self._zoomScale = zoomScale
         self._contentOffset = contentOffset
@@ -27,32 +32,37 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
     func makeUIView(context: Context) -> UIScrollView {
         let scrollView = UIScrollView()
         scrollView.delegate = context.coordinator
-        scrollView.minimumZoomScale = 0.25
-        scrollView.maximumZoomScale = 5.0
+        scrollView.minimumZoomScale = Constants.Zoom.minimum
+        scrollView.maximumZoomScale = Constants.Zoom.maximum
         scrollView.bouncesZoom = true
         scrollView.showsHorizontalScrollIndicator = false
         scrollView.showsVerticalScrollIndicator = false
         scrollView.backgroundColor = .clear
         scrollView.clipsToBounds = true
         
-        let hostedView = context.coordinator.hostingController.view!
-        hostedView.translatesAutoresizingMaskIntoConstraints = false
-        hostedView.backgroundColor = .clear
-        scrollView.addSubview(hostedView)
+        let hostedView = context.coordinator.hostingController.view
+        hostedView?.translatesAutoresizingMaskIntoConstraints = false
+        hostedView?.backgroundColor = .clear
         
-        NSLayoutConstraint.activate([
-            hostedView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
-            hostedView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
-            hostedView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
-            hostedView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor)
-        ])
+        if let hostedView = hostedView {
+            scrollView.addSubview(hostedView)
+            
+            NSLayoutConstraint.activate([
+                hostedView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
+                hostedView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
+                hostedView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
+                hostedView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor)
+            ])
+        }
         
         return scrollView
     }
     
     func updateUIView(_ scrollView: UIScrollView, context: Context) {
         context.coordinator.hostingController.rootView = content
-        context.coordinator.parent = self
+        
+        // Update parent reference
+        context.coordinator.updateParent(self)
         
         // Force layout update
         scrollView.setNeedsLayout()
@@ -60,7 +70,7 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
         
         // Apply saved zoom and offset after a brief delay to ensure layout is complete
         DispatchQueue.main.async {
-            if zoomScale == 1.0 && contentOffset == .zero {
+            if zoomScale == Constants.Zoom.default && contentOffset == .zero {
                 // First time setup - center on specified coordinates
                 let scrollViewSize = scrollView.bounds.size
                 let offsetX = initialCenterX - (scrollViewSize.width / 2)
@@ -80,12 +90,18 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
         return Coordinator(hostingController: hostingController, parent: self)
     }
     
+    // MARK: - Coordinator
     class Coordinator: NSObject, UIScrollViewDelegate {
-        var hostingController: UIHostingController<Content>
-        var parent: ZoomableScrollView
+        let hostingController: UIHostingController<Content>
+        private var parent: ZoomableScrollView?
         
         init(hostingController: UIHostingController<Content>, parent: ZoomableScrollView) {
             self.hostingController = hostingController
+            self.parent = parent
+            super.init()
+        }
+        
+        func updateParent(_ parent: ZoomableScrollView) {
             self.parent = parent
         }
         
@@ -94,11 +110,39 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
         }
         
         func scrollViewDidZoom(_ scrollView: UIScrollView) {
-            parent.zoomScale = scrollView.zoomScale
+            parent?.zoomScale = scrollView.zoomScale
         }
         
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
-            parent.contentOffset = scrollView.contentOffset
+            parent?.contentOffset = scrollView.contentOffset
         }
     }
+}
+
+// MARK: - Preview
+#Preview {
+    struct PreviewContent: View {
+        @State private var zoomScale: CGFloat = 1.0
+        @State private var contentOffset: CGPoint = .zero
+        
+        var body: some View {
+            ZoomableScrollView(
+                zoomScale: $zoomScale,
+                contentOffset: $contentOffset,
+                initialCenterX: 500,
+                initialCenterY: 500
+            ) {
+                Rectangle()
+                    .fill(Color.blue.opacity(0.3))
+                    .frame(width: 1000, height: 1000)
+                    .overlay(
+                        Text("Pinch to Zoom\nDrag to Pan")
+                            .font(.title)
+                            .multilineTextAlignment(.center)
+                    )
+            }
+        }
+    }
+    
+    return PreviewContent()
 }

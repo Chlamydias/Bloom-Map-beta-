@@ -2,9 +2,8 @@
 //  BottomBar.swift
 //  Bloom Map
 //
-//  Created by Vincent Gonska on 10/22/25.
+//  Bottom navigation bar with floor name and action buttons
 //
-
 
 import SwiftUI
 
@@ -26,13 +25,13 @@ struct BottomBar: View {
                 // Gradient background
                 LinearGradient(
                     gradient: Gradient(stops: [
-                        Gradient.Stop(color: Color(red: 0.1, green: 0.02, blue: 0.02).opacity(0), location: 0.00),
-                        Gradient.Stop(color: Color(red: 0.1, green: 0.02, blue: 0.02).opacity(0), location: 1.00)
+                        Gradient.Stop(color: Color.selectedBackground.opacity(0), location: 0.00),
+                        Gradient.Stop(color: Color.selectedBackground.opacity(0), location: 1.00)
                     ]),
                     startPoint: UnitPoint(x: 0.5, y: 0),
                     endPoint: UnitPoint(x: 0.5, y: 1)
                 )
-                .frame(height: 120)
+                .frame(height: Constants.Layout.bottomBarHeight)
                 
                 // Content
                 HStack(spacing: 10) {
@@ -41,21 +40,29 @@ struct BottomBar: View {
                         TypewriterText(
                             "CHOI LABS / ",
                             textJapanese: "チョイ研究所 / ",
-                            font: .system(size: 22, weight: .heavy, design: .monospaced),
+                            font: .system(
+                                size: Constants.Typography.titleSize,
+                                weight: Constants.Typography.heavyWeight,
+                                design: .monospaced
+                            ),
                             color: .white,
-                            speed: 15
+                            speed: Constants.Typewriter.fastSpeed
                         )
                         
                         TypewriterText(
                             floorName(for: currentFloor),
                             textJapanese: floorNameJapanese(for: currentFloor),
-                            font: .system(size: 22, weight: .heavy, design: .monospaced),
+                            font: .system(
+                                size: Constants.Typography.titleSize,
+                                weight: Constants.Typography.heavyWeight,
+                                design: .monospaced
+                            ),
                             color: .white,
-                            speed: 15
+                            speed: Constants.Typewriter.fastSpeed
                         )
                     }
                     .textCase(.uppercase)
-                    .kerning(1.6)
+                    .kerning(Constants.Typography.titleKerning)
                     
                     Spacer()
                     
@@ -67,14 +74,21 @@ struct BottomBar: View {
                             onNotesPressed()
                         }) {
                             Text("VIEW NOTES")
-                                .font(.system(size: 16, weight: .bold, design: .monospaced))
+                                .font(.system(
+                                    size: Constants.Typography.bodySize,
+                                    weight: Constants.Typography.boldWeight,
+                                    design: .monospaced
+                                ))
                                 .foregroundColor(.darkBorder)
                                 .textCase(.uppercase)
-                                .frame(width: 148, height: 48)
+                                .frame(
+                                    width: Constants.UI.buttonWidth,
+                                    height: Constants.UI.buttonHeight
+                                )
                                 .background(Color.coralRed)
                                 .overlay(
                                     Rectangle()
-                                        .stroke(Color.darkBorder, lineWidth: 2)
+                                        .stroke(Color.darkBorder, lineWidth: Constants.UI.borderWidth)
                                 )
                         }
                         
@@ -86,59 +100,101 @@ struct BottomBar: View {
                             if showIndex {
                                 HStack(spacing: 10) {
                                     Text("CLOSE")
-                                        .font(.system(size: 16, weight: .bold, design: .monospaced))
+                                        .font(.system(
+                                            size: Constants.Typography.bodySize,
+                                            weight: Constants.Typography.boldWeight,
+                                            design: .monospaced
+                                        ))
                                         .foregroundColor(.coralRed)
                                     
-                                    Image(systemName: "xmark")
-                                        .font(.system(size: 20, weight: .bold))
+                                    Image(systemName: Constants.Assets.System.xmark)
+                                        .font(.system(
+                                            size: Constants.UI.closeIconSize,
+                                            weight: Constants.Typography.boldWeight
+                                        ))
                                         .foregroundColor(.coralRed)
                                 }
                                 .textCase(.uppercase)
-                                .frame(width: 148, height: 48)
-                                .background(Color(red: 0x54/255, green: 0x13/255, blue: 0x14/255))
+                                .frame(
+                                    width: Constants.UI.buttonWidth,
+                                    height: Constants.UI.buttonHeight
+                                )
+                                .background(Color.selectedBackground)
                                 .overlay(
                                     Rectangle()
-                                        .stroke(Color.coralRed, lineWidth: 2)
+                                        .stroke(Color.coralRed, lineWidth: Constants.UI.borderWidth)
                                 )
                             } else {
                                 Text("SELECT LEVEL")
-                                    .font(.system(size: 16, weight: .bold, design: .monospaced))
+                                    .font(.system(
+                                        size: Constants.Typography.bodySize,
+                                        weight: Constants.Typography.boldWeight,
+                                        design: .monospaced
+                                    ))
                                     .foregroundColor(.darkBorder)
                                     .textCase(.uppercase)
-                                    .frame(width: 148, height: 48)
+                                    .frame(
+                                        width: Constants.UI.buttonWidth,
+                                        height: Constants.UI.buttonHeight
+                                    )
                                     .background(Color.coralRed)
                                     .overlay(
                                         Rectangle()
-                                            .stroke(Color.darkBorder, lineWidth: 2)
+                                            .stroke(Color.darkBorder, lineWidth: Constants.UI.borderWidth)
                                     )
                             }
                         }
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, Constants.Layout.standardPadding)
                 .padding(.bottom, 0)
             }
-            .chromaticAberration(strength: 0.5, pitch: motionManager.pitch, roll: motionManager.roll)
+            .chromaticAberration(
+                strength: Constants.CRTEffects.chromaticAberrationStrength,
+                pitch: motionManager.pitch,
+                roll: motionManager.roll
+            )
         }
     }
     
+    /// Returns the display name for a given floor number
     private func floorName(for floor: Int) -> String {
         switch floor {
-        case 1: return "SURFACE"
-        case 2: return "SURFACE ACCESS"
-        case 3: return "LABS"
-        case 4: return "MAINTENANCE"
+        case Constants.Floors.surfaceNumber: return Constants.Floors.Names.surface
+        case Constants.Floors.surfaceAccessNumber: return Constants.Floors.Names.surfaceAccess
+        case Constants.Floors.labsNumber: return Constants.Floors.Names.labs
+        case Constants.Floors.maintenanceNumber: return Constants.Floors.Names.maintenance
         default: return ""
         }
     }
     
+    /// Returns the Japanese display name for a given floor number
     private func floorNameJapanese(for floor: Int) -> String {
         switch floor {
-        case 1: return "地表"
-        case 2: return "地表アクセス"
-        case 3: return "研究所"
-        case 4: return "整備"
+        case Constants.Floors.surfaceNumber: return Constants.Floors.NamesJapanese.surface
+        case Constants.Floors.surfaceAccessNumber: return Constants.Floors.NamesJapanese.surfaceAccess
+        case Constants.Floors.labsNumber: return Constants.Floors.NamesJapanese.labs
+        case Constants.Floors.maintenanceNumber: return Constants.Floors.NamesJapanese.maintenance
         default: return ""
         }
     }
+}
+
+// MARK: - Preview
+#Preview {
+    @Previewable @StateObject var motionManager = MotionManager()
+    
+    ZStack {
+        Color.crtBackground
+            .ignoresSafeArea()
+        
+        BottomBar(
+            currentFloor: Constants.Floors.labsNumber,
+            showIndex: false,
+            motionManager: motionManager,
+            onNotesPressed: {},
+            onSelectLevelPressed: {}
+        )
+    }
+    .preferredColorScheme(.dark)
 }

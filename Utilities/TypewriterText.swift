@@ -1,16 +1,23 @@
+//
+//  TypewriterText.swift
+//  Bloom Map
+//
+//  Animated typewriter effect with Japanese-to-English transition
+//
+
 import SwiftUI
 
 // MARK: - Typewriter Text View
 struct TypewriterText: View {
     let text: String
-    let textJapanese: String? // Optional Japanese text
+    let textJapanese: String?
     let font: Font
     let color: Color
-    let speed: Double // characters per second
-    let delay: Double // delay before starting animation (in seconds)
-    let showCursor: Bool // whether to show the block cursor
-    let cursorBlinkSpeed: Double // cursor blink interval in seconds
-    let keepCursorAfterComplete: Bool // keep cursor visible after typing completes
+    let speed: Double
+    let delay: Double
+    let showCursor: Bool
+    let cursorBlinkSpeed: Double
+    let keepCursorAfterComplete: Bool
     
     @State private var displayedText: String = ""
     @State private var currentIndex: Int = 0
@@ -19,16 +26,20 @@ struct TypewriterText: View {
     @State private var hasTransitioned: Bool = false
     @State private var isTypingComplete: Bool = false
     @State private var cursorVisible: Bool = true
+    @State private var cursorTimer: Timer?
+    @State private var typingTimer: Timer?
     
-    init(_ text: String,
-         textJapanese: String? = nil,
-         font: Font = .body,
-         color: Color = .primary,
-         speed: Double = 20,
-         delay: Double = 0,
-         showCursor: Bool = true,
-         cursorBlinkSpeed: Double = 0.5,
-         keepCursorAfterComplete: Bool = false) {
+    init(
+        _ text: String,
+        textJapanese: String? = nil,
+        font: Font = .body,
+        color: Color = .primary,
+        speed: Double = Constants.Typewriter.defaultSpeed,
+        delay: Double = 0,
+        showCursor: Bool = true,
+        cursorBlinkSpeed: Double = Constants.Typewriter.cursorBlinkSpeed,
+        keepCursorAfterComplete: Bool = false
+    ) {
         self.text = text
         self.textJapanese = textJapanese
         self.font = font
@@ -54,16 +65,21 @@ struct TypewriterText: View {
         }
         .onAppear {
             startAnimation()
-            startCursorBlink()
+            if showCursor {
+                startCursorBlink()
+            }
         }
-        .onChange(of: text) { oldValue, newValue in
-            // Reset animation if text changes
+        .onDisappear {
+            cleanupTimers()
+        }
+        .onChange(of: text) { _, _ in
             resetAnimation()
         }
     }
     
+    /// Starts the typewriter animation
     private func startAnimation() {
-        // If Japanese text exists, start with that, otherwise go straight to English
+        // Determine starting text (Japanese if available, otherwise English)
         if let japanese = textJapanese {
             currentText = japanese
             isShowingJapanese = true
@@ -75,13 +91,15 @@ struct TypewriterText: View {
         hasTransitioned = false
         isTypingComplete = false
         
-        // Apply initial delay
+        // Apply initial delay before starting
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             startTyping()
         }
     }
     
+    /// Resets the animation state
     private func resetAnimation() {
+        cleanupTimers()
         displayedText = ""
         currentIndex = 0
         hasTransitioned = false
@@ -90,18 +108,23 @@ struct TypewriterText: View {
         startAnimation()
     }
     
+    /// Starts the cursor blink animation
     private func startCursorBlink() {
-        Timer.scheduledTimer(withTimeInterval: cursorBlinkSpeed, repeats: true) { _ in
-            withAnimation(.easeInOut(duration: 0.1)) {
+        cursorTimer = Timer.scheduledTimer(
+            withTimeInterval: cursorBlinkSpeed,
+            repeats: true
+        ) { _ in
+            withAnimation(.easeInOut(duration: Constants.Animation.fast)) {
                 cursorVisible.toggle()
             }
         }
     }
     
+    /// Main typing loop
     private func startTyping() {
-        // Check if we should transition to English at 75% point
+        // Check if we should transition from Japanese to English at 75% point
         if isShowingJapanese && !hasTransitioned && textJapanese != nil {
-            let transitionPoint = Int(Double(currentText.count) * 0.75)
+            let transitionPoint = Int(Double(currentText.count) * Constants.Typewriter.transitionPoint)
             
             if currentIndex >= transitionPoint {
                 // Switch to English
@@ -113,18 +136,57 @@ struct TypewriterText: View {
             }
         }
         
-        // Continue typing current text
+        // Check if typing is complete
         guard currentIndex < currentText.count else {
             isTypingComplete = true
             return
         }
         
-        let index = currentText.index(currentText.startIndex, offsetBy: currentIndex)
+        // Safely get the next character
+        guard let index = currentText.index(
+            currentText.startIndex,
+            offsetBy: currentIndex,
+            limitedBy: currentText.index(before: currentText.endIndex)
+        ) else {
+            isTypingComplete = true
+            return
+        }
+        
         displayedText.append(currentText[index])
         currentIndex += 1
         
+        // Schedule next character
         DispatchQueue.main.asyncAfter(deadline: .now() + (1.0 / speed)) {
             startTyping()
         }
     }
+    
+    /// Cleans up timers to prevent memory leaks
+    private func cleanupTimers() {
+        cursorTimer?.invalidate()
+        typingTimer?.invalidate()
+        cursorTimer = nil
+        typingTimer = nil
+    }
+}
+
+// MARK: - Preview
+#Preview {
+    VStack(spacing: 20) {
+        TypewriterText(
+            "CHOI LABS",
+            textJapanese: "チョイ研究所",
+            font: .system(size: 24, weight: .bold, design: .monospaced),
+            color: .green
+        )
+        
+        TypewriterText(
+            "Loading system...",
+            font: .system(size: 16, design: .monospaced),
+            color: .white,
+            speed: 30
+        )
+    }
+    .padding()
+    .background(Color.black)
 }

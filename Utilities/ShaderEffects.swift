@@ -1,14 +1,14 @@
 //
-//  ChromaticAberrationEffect.swift
+//  ShaderEffects.swift
 //  Bloom Map
 //
-//  Created by Vincent Gonska on 10/22/25.
+//  Metal shader effect modifiers for CRT aesthetics
 //
-
 
 import SwiftUI
 
 // MARK: - Chromatic Aberration Effect
+/// Applies chromatic aberration effect that splits RGB channels based on device motion
 struct ChromaticAberrationEffect: ViewModifier {
     let strength: Float
     let pitch: Double
@@ -16,11 +16,11 @@ struct ChromaticAberrationEffect: ViewModifier {
     
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
-            // Convert pitch and roll to offset direction (reduced multiplier for subtlety)
-            let offsetX = Float(roll * 2.0)
-            let offsetY = Float(pitch * 2.0)
+            // Convert pitch and roll to offset direction
+            let offsetX = Float(roll * Constants.CRTEffects.chromaticAberrationGyroMultiplier)
+            let offsetY = Float(pitch * Constants.CRTEffects.chromaticAberrationGyroMultiplier)
             
-            // Use reasonable maxSampleOffset - enough for the effect
+            // Calculate appropriate maxSampleOffset for the effect
             let maxOffset = CGFloat(strength) * 3.0 + 10
             
             content
@@ -38,18 +38,24 @@ struct ChromaticAberrationEffect: ViewModifier {
 }
 
 extension View {
+    /// Applies chromatic aberration effect
+    /// - Parameters:
+    ///   - strength: Intensity of the aberration (default: 0.5)
+    ///   - pitch: Device pitch for gyro-based offset
+    ///   - roll: Device roll for gyro-based offset
     func chromaticAberration(strength: Float = 0.5, pitch: Double = 0, roll: Double = 0) -> some View {
         modifier(ChromaticAberrationEffect(strength: strength, pitch: pitch, roll: roll))
     }
 }
+
 // MARK: - Phosphor Glow Effect
+/// Applies a phosphor-like glow effect simulating CRT screen bloom
 struct PhosphorGlowEffect: ViewModifier {
     let intensity: Float
     let brightness: Float
     
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
-            // Phosphor glow uses a 5x5 kernel, needs reasonable offset
             let maxOffset = CGFloat(intensity) * 2.5 + 10
             content
                 .layerEffect(
@@ -66,12 +72,17 @@ struct PhosphorGlowEffect: ViewModifier {
 }
 
 extension View {
+    /// Applies phosphor glow effect
+    /// - Parameters:
+    ///   - intensity: Glow intensity (default: 1)
+    ///   - brightness: Brightness multiplier (default: 1)
     func phosphorGlow(intensity: Float = 1, brightness: Float = 1) -> some View {
         modifier(PhosphorGlowEffect(intensity: intensity, brightness: brightness))
     }
 }
 
 // MARK: - CRT Scanline Effect
+/// Applies horizontal scanlines with subtle animation
 struct CRTScanlinesEffect: ViewModifier {
     let lineHeight: Float
     let intensity: Float
@@ -79,7 +90,7 @@ struct CRTScanlinesEffect: ViewModifier {
     
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
-            let time = startTime  // Capture the value before the closure
+            let time = startTime
             content
                 .visualEffect { content, proxy in
                     content
@@ -99,12 +110,17 @@ struct CRTScanlinesEffect: ViewModifier {
 }
 
 extension View {
+    /// Applies CRT scanlines effect
+    /// - Parameters:
+    ///   - lineHeight: Height between scanlines (default: 3.0)
+    ///   - intensity: Darkness of scanlines (default: 0.3)
     func crtScanlines(lineHeight: Float = 3.0, intensity: Float = 0.3) -> some View {
         modifier(CRTScanlinesEffect(lineHeight: lineHeight, intensity: intensity))
     }
 }
 
-// MARK: - CRT Combined Effect (Scanlines + Vignette + Noise)
+// MARK: - CRT Combined Effect
+/// Combined effect with scanlines, vignette, and noise
 struct CRTCombinedEffect: ViewModifier {
     let lineHeight: Float
     let scanlineIntensity: Float
@@ -113,7 +129,7 @@ struct CRTCombinedEffect: ViewModifier {
     
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
-            let time = startTime  // Capture the value before the closure
+            let time = startTime
             content
                 .visualEffect { content, proxy in
                     content
@@ -134,18 +150,31 @@ struct CRTCombinedEffect: ViewModifier {
 }
 
 extension View {
-    func crtCombined(lineHeight: Float = 3.0, scanlineIntensity: Float = 0.25, curvature: Float = 1.0) -> some View {
-        modifier(CRTCombinedEffect(lineHeight: lineHeight, scanlineIntensity: scanlineIntensity, curvature: curvature))
+    /// Applies combined CRT effect
+    /// - Parameters:
+    ///   - lineHeight: Height between scanlines (default: 3.0)
+    ///   - scanlineIntensity: Darkness of scanlines (default: 0.25)
+    ///   - curvature: Screen curvature intensity (default: 1.0)
+    func crtCombined(
+        lineHeight: Float = 3.0,
+        scanlineIntensity: Float = 0.25,
+        curvature: Float = 1.0
+    ) -> some View {
+        modifier(CRTCombinedEffect(
+            lineHeight: lineHeight,
+            scanlineIntensity: scanlineIntensity,
+            curvature: curvature
+        ))
     }
 }
 
-// MARK: - Horizontal Chromatic Aberration Effect (for scan line)
+// MARK: - Horizontal Chromatic Aberration Effect
+/// Applies chromatic aberration only on the horizontal axis (for scan line effect)
 struct HorizontalChromaticAberrationEffect: ViewModifier {
     let strength: Float
     
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
-            // Use reasonable maxSampleOffset
             let maxOffset = CGFloat(strength) * 2.0 + 10
             content
                 .layerEffect(
@@ -161,12 +190,15 @@ struct HorizontalChromaticAberrationEffect: ViewModifier {
 }
 
 extension View {
+    /// Applies horizontal chromatic aberration
+    /// - Parameter strength: Intensity of the aberration (default: 5.0)
     func horizontalChromaticAberration(strength: Float = 5.0) -> some View {
         modifier(HorizontalChromaticAberrationEffect(strength: strength))
     }
 }
 
-// MARK: - Extreme Contrast Effect (for scan line)
+// MARK: - Extreme Contrast Effect
+/// Applies extreme contrast boost for intense CRT scan line effect
 struct ExtremeContrastEffect: ViewModifier {
     let intensity: Float
     
@@ -186,8 +218,9 @@ struct ExtremeContrastEffect: ViewModifier {
 }
 
 extension View {
+    /// Applies extreme contrast effect
+    /// - Parameter intensity: Contrast intensity (default: 2.0)
     func extremeContrast(intensity: Float = 2.0) -> some View {
         modifier(ExtremeContrastEffect(intensity: intensity))
     }
 }
-

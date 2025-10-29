@@ -1,81 +1,66 @@
+//
+//  MapKey.swift
+//  Bloom Map
+//
+//  Legend showing map symbols and their meanings
+//
+
 import SwiftUI
 
 // MARK: - Map Key Component
 struct MapKey: View {
+    private let items: [(icon: String, label: String, labelJapanese: String)] = [
+        (Constants.Assets.Icons.door, "DOOR", "ドア"),
+        (Constants.Assets.Icons.pressurizedDoor, "PRESSURIZED DOOR", "気密ドア"),
+        (Constants.Assets.Icons.maintenanceHatch, "MAINTENANCE HATCH", "保守ハッチ"),
+        (Constants.Assets.Icons.corridor, "CORRIDOR", "廊下")
+    ]
+    
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            // Door
-            HStack(spacing: 11) {
-                Image("door-icon")
-                    .resizable()
-                    .frame(width: 20, height: 20)
-                
-                TypewriterText(
-                    "DOOR",
-                    textJapanese: "ドア",
-                    font: .system(size: 14, design: .monospaced),
-                    color: .coralRed,
-                    speed: 30,
-                    delay: 0
-                )
-                .kerning(1.32)
-                .textCase(.uppercase)
-            }
-            
-            // Pressurized Door
-            HStack(spacing: 11) {
-                Image("pressurized-door-icon")
-                    .resizable()
-                    .frame(width: 20, height: 20)
-                
-                TypewriterText(
-                    "PRESSURIZED DOOR",
-                    textJapanese: "気密ドア",
-                    font: .system(size: 14, design: .monospaced),
-                    color: .coralRed,
-                    speed: 30,
-                    delay: 0.15
-                )
-                .kerning(1.32)
-                .textCase(.uppercase)
-            }
-            
-            // Maintenance Hatch
-            HStack(spacing: 11) {
-                Image("maintenance-hatch-icon")
-                    .resizable()
-                    .frame(width: 20, height: 20)
-                
-                TypewriterText(
-                    "MAINTENANCE HATCH",
-                    textJapanese: "保守ハッチ",
-                    font: .system(size: 14, design: .monospaced),
-                    color: .coralRed,
-                    speed: 30,
-                    delay: 0.30
-                )
-                .kerning(1.32)
-                .textCase(.uppercase)
-            }
-            
-            // Corridor
-            HStack(spacing: 11) {
-                Image("corridor-icon")
-                    .resizable()
-                    .frame(width: 20, height: 20)
-                
-                TypewriterText(
-                    "CORRIDOR",
-                    textJapanese: "廊下",
-                    font: .system(size: 14, design: .monospaced),
-                    color: .coralRed,
-                    speed: 30,
-                    delay: 0.45
-                )
-                .kerning(1.32)
-                .textCase(.uppercase)
+        VStack(alignment: .leading, spacing: Constants.Layout.componentSpacing) {
+            ForEach(Array(items.enumerated()), id: \.element.label) { index, item in
+                HStack(spacing: 11) {
+                    Image(item.icon)
+                        .resizable()
+                        .frame(
+                            width: Constants.UI.iconSize,
+                            height: Constants.UI.iconSize
+                        )
+                    
+                    TypewriterText(
+                        item.label,
+                        textJapanese: item.labelJapanese,
+                        font: .system(
+                            size: Constants.Typography.captionSize,
+                            design: .monospaced
+                        ),
+                        color: .coralRed,
+                        speed: Constants.Typewriter.veryFastSpeed,
+                        delay: Double(index) * Constants.Typewriter.lineStaggerDelay
+                    )
+                    .kerning(Constants.Typography.captionKerning)
+                    .textCase(.uppercase)
+                }
             }
         }
-        .padding(22)
+        .padding(Constants.Layout.componentPadding)
     }
+}
+
+// MARK: - Preview
+#Preview {
+    ZStack {
+        Color.crtBackground
+            .ignoresSafeArea()
+        
+        VStack {
+            HStack {
+                MapKey()
+                Spacer()
+            }
+            Spacer()
+        }
+        .padding()
+    }
+    .preferredColorScheme(.dark)
 }
