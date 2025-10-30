@@ -11,6 +11,7 @@ import SwiftUI
 // MARK: - Room Hotspot Button
 struct RoomHotspot: View {
     let room: Room
+    let zoomScale: CGFloat
     let action: () -> Void
     let haptic: UIImpactFeedbackGenerator
     @State private var isPressed = false
@@ -28,12 +29,23 @@ struct RoomHotspot: View {
                         .stroke(Color.green, lineWidth: 4)
                 )
                 .overlay(
-                    Text(room.name)
-                        .font(.system(size: 40, weight: .bold, design: .monospaced))
-                        .foregroundColor(.green)
-                        .shadow(color: .green.opacity(0.8), radius: 8)
-                        .multilineTextAlignment(.center)
-                        .padding(20)
+                    Group {
+                        // Calculate responsive text size
+                        let textSize = Constants.MapStyling.roomTextSize(for: zoomScale)
+                        
+                        if textSize > 0 {
+                            Text(room.name)
+                                .font(.system(
+                                    size: textSize / zoomScale,
+                                    weight: Constants.MapStyling.roomTextWeight,
+                                    design: .monospaced
+                                ))
+                                .foregroundColor(.green)
+                                .shadow(color: .green.opacity(0.8), radius: 8)
+                                .multilineTextAlignment(.center)
+                                .padding(20)
+                        }
+                    }
                 )
         }
         .buttonStyle(PlainButtonStyle())

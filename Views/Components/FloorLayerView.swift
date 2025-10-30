@@ -16,17 +16,26 @@ struct FloorLayerView: View {
     let zoomScale: CGFloat
     
     var body: some View {
-        Image(assetName)
-            .resizable()
-            .scaledToFit()
-            .frame(
-                width: Constants.Layout.floorPlanWidth,
-                height: Constants.Layout.floorPlanHeight
-            )
-            .opacity(opacity)
-            .blur(radius: blurRadius)
-            .offset(parallaxOffset)
-            .scaleEffect(parallaxScale)
+        Group {
+            if floorNumber == Constants.Floors.surfaceAccessNumber {
+                // Use native SwiftUI view for Surface Access
+                // Pass the actual user zoom scale for counter-scaling text/strokes
+                SurfaceAccessMapView(zoomScale: zoomScale)
+            } else {
+                // Use PDF images for other floors
+                Image(assetName)
+                    .resizable()
+                    .scaledToFit()
+            }
+        }
+        .frame(
+            width: Constants.Layout.floorPlanWidth,
+            height: Constants.Layout.floorPlanHeight
+        )
+        .opacity(opacity)
+        .blur(radius: blurRadius)
+        .offset(parallaxOffset)
+        .scaleEffect(parallaxScale)
     }
     
     // MARK: - Computed Properties

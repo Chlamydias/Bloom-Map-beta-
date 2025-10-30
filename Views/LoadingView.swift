@@ -40,18 +40,18 @@ struct LoadingView: View {
                 HStack(spacing: 0) {
                     Text(bootText)
                         .font(.system(
-                            size: Constants.Loading.textSize,
-                            weight: .bold,
-                            design: .monospaced
+                            size: Constants.Typography.BodyLarge.size,
+                            weight: Constants.Typography.BodyLarge.weight,
+                            design: Constants.Typography.BodyLarge.design
                         ))
                         .foregroundColor(.crtGreen)
                     
                     if showCursor {
                         Text("█")
                             .font(.system(
-                                size: Constants.Loading.textSize,
-                                weight: .bold,
-                                design: .monospaced
+                                size: Constants.Typography.BodyLarge.size,
+                                weight: Constants.Typography.BodyLarge.weight,
+                                design: Constants.Typography.BodyLarge.design
                             ))
                             .foregroundColor(.crtGreen)
                     }

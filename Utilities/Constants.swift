@@ -109,19 +109,164 @@ enum Constants {
     
     // MARK: - Typography
     enum Typography {
+        // Font Sizes
+        static let heroSize: CGFloat = 28
         static let titleSize: CGFloat = 22
         static let subtitleSize: CGFloat = 20
         static let bodySize: CGFloat = 16
+        static let bodyLargeSize: CGFloat = 18
         static let captionSize: CGFloat = 14
-        static let smallSize: CGFloat = 6
+        static let smallSize: CGFloat = 10
+        static let tinySize: CGFloat = 6
         
+        // Font Weights
         static let heavyWeight: Font.Weight = .heavy
         static let boldWeight: Font.Weight = .bold
+        static let regularWeight: Font.Weight = .regular
         
+        // Kerning (Letter Spacing)
         static let titleKerning: CGFloat = 1.6
         static let subtitleKerning: CGFloat = 4.0
         static let bodyKerning: CGFloat = 2.2
         static let captionKerning: CGFloat = 1.32
+        
+        // MARK: - Text Styles
+        
+        // Hero Text (Room Detail Titles)
+        struct Hero {
+            static let size: CGFloat = heroSize
+            static let weight: Font.Weight = boldWeight
+            static let design: Font.Design = .monospaced
+            static let kerning: CGFloat = 0
+        }
+        
+        // Title Text (Bottom Bar, Floor Names)
+        struct Title {
+            static let size: CGFloat = titleSize
+            static let weight: Font.Weight = heavyWeight
+            static let design: Font.Design = .monospaced
+            static let kerning: CGFloat = titleKerning
+        }
+        
+        // Subtitle Text (Level Cards)
+        struct Subtitle {
+            static let size: CGFloat = subtitleSize
+            static let weight: Font.Weight = heavyWeight
+            static let design: Font.Design = .monospaced
+            static let kerning: CGFloat = subtitleKerning
+        }
+        
+        // Body Text (Buttons, Room Descriptions)
+        struct Body {
+            static let size: CGFloat = bodySize
+            static let weight: Font.Weight = boldWeight
+            static let design: Font.Design = .monospaced
+            static let kerning: CGFloat = bodyKerning
+        }
+        
+        // Body Large Text (Room Detail Descriptions)
+        struct BodyLarge {
+            static let size: CGFloat = bodyLargeSize
+            static let weight: Font.Weight = regularWeight
+            static let design: Font.Design = .monospaced
+            static let kerning: CGFloat = 0
+        }
+        
+        // Caption Text (Map Key, Level Card Rooms, Loading Text)
+        struct Caption {
+            static let size: CGFloat = captionSize
+            static let weight: Font.Weight = heavyWeight
+            static let design: Font.Design = .monospaced
+            static let kerning: CGFloat = captionKerning
+        }
+        
+        // Caption Regular (Room Detail Features)
+        struct CaptionRegular {
+            static let size: CGFloat = captionSize
+            static let weight: Font.Weight = regularWeight
+            static let design: Font.Design = .monospaced
+            static let kerning: CGFloat = 0
+        }
+        
+        // Small Text (Zoom Debug Label)
+        struct Small {
+            static let size: CGFloat = smallSize
+            static let weight: Font.Weight = boldWeight
+            static let design: Font.Design = .monospaced
+            static let kerning: CGFloat = 0
+        }
+        
+        // Tiny Text (Icons, Arrows)
+        struct Tiny {
+            static let size: CGFloat = tinySize
+            static let weight: Font.Weight = regularWeight
+            static let design: Font.Design = .monospaced
+            static let kerning: CGFloat = 0
+        }
+        
+        // MARK: - Color Opacity Presets
+        enum Opacity {
+            static let full: Double = 1.0
+            static let high: Double = 0.9
+            static let medium: Double = 0.8
+            static let low: Double = 0.6
+            static let veryLow: Double = 0.4
+        }
+    }
+    
+    // MARK: - Map Styling
+    enum MapStyling {
+        // Room Text
+        static let roomTextSize: CGFloat = 6
+        static let roomTextWeight: Font.Weight = .bold
+        static let roomTextTracking: CGFloat = 2.4
+        static let roomTextPaddingHorizontal: CGFloat = 8
+        static let roomTextPaddingVertical: CGFloat = 4
+        
+        // Room Text Zoom Thresholds
+        static let roomTextHideZoom: CGFloat = 0.35
+        static let roomTextMinZoom: CGFloat = 0.5
+        static let roomTextMinSize: CGFloat = 10
+        static let roomTextMaxZoom: CGFloat = 1.0
+        static let roomTextMaxSize: CGFloat = 16
+        
+        /// Calculate room text size based on zoom level
+        /// - At zoom < 0.35: returns 0 (hidden)
+        /// - At zoom = 0.5: returns 10pts
+        /// - At zoom = 1.0: returns 16pts
+        /// - Interpolates between these values
+        static func roomTextSize(for zoomScale: CGFloat) -> CGFloat {
+            if zoomScale < roomTextHideZoom {
+                return 0 // Hide text
+            } else if zoomScale < roomTextMinZoom {
+                // Interpolate between 0 and 10pts (from 0.35 to 0.5 zoom)
+                let progress = (zoomScale - roomTextHideZoom) / (roomTextMinZoom - roomTextHideZoom)
+                return roomTextMinSize * progress
+            } else if zoomScale <= roomTextMaxZoom {
+                // Interpolate between 10pts and 16pts (from 0.5 to 1.0 zoom)
+                let progress = (zoomScale - roomTextMinZoom) / (roomTextMaxZoom - roomTextMinZoom)
+                return roomTextMinSize + (roomTextMaxSize - roomTextMinSize) * progress
+            } else {
+                // Above 1.0 zoom, keep growing proportionally
+                let extraZoom = zoomScale - roomTextMaxZoom
+                return roomTextMaxSize + (roomTextMaxSize - roomTextMinSize) * extraZoom
+            }
+        }
+        
+        // Room Strokes
+        static let roomStrokeWidth: CGFloat = 2
+        
+        // Pathway
+        static let pathwayStrokeWidth: CGFloat = 2
+        static let pathwayDashLength: CGFloat = 8
+        static let pathwayDashGap: CGFloat = 6
+        
+        // Door Icons
+        static let doorIconSize: CGFloat = 20
+        static let doorIconInnerSize: CGFloat = 10
+        
+        // Arrow Icons
+        static let arrowIconSize: CGFloat = 40
     }
     
     // MARK: - UI Elements

@@ -33,6 +33,10 @@ struct ContentView: View {
         .onChange(of: currentFloor) { _, _ in
             handleFloorChange()
         }
+        .onChange(of: zoomScale) { _, newValue in
+            // Print zoom level for testing
+            print("🔍 Zoom Level: \(String(format: "%.2f", newValue))x")
+        }
         .onAppear {
             simulateLoading()
         }
@@ -88,7 +92,7 @@ struct ContentView: View {
                 )
             }
             
-            // Map key
+            // Map key and zoom debug
             if !showIndex {
                 VStack {
                     HStack {
@@ -104,11 +108,15 @@ struct ContentView: View {
                                 )
                             )
                         Spacer()
+                        
+                        // Zoom level debug display
+                        ZoomDebugView(zoomScale: zoomScale)
                     }
                     Spacer()
                 }
                 .padding(.top, 0)
                 .padding(.leading, 0)
+                .padding(.trailing, 20)
             }
         }
         .ignoresSafeArea()
@@ -207,6 +215,30 @@ struct ContentView: View {
                 isLoading = false
             }
         }
+    }
+}
+
+// MARK: - Zoom Debug View
+struct ZoomDebugView: View {
+    let zoomScale: CGFloat
+    
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            Text("ZOOM")
+                .smallStyle()
+                .foregroundColor(Color.coralRed.opacity(Constants.Typography.Opacity.low))
+            
+            Text(String(format: "%.2fx", zoomScale))
+                .bodyStyle()
+                .foregroundColor(Color.coralRed)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color.crtBackground.opacity(0.8))
+        .overlay(
+            RoundedRectangle(cornerRadius: 4)
+                .stroke(Color.coralRed.opacity(0.3), lineWidth: 1)
+        )
     }
 }
 

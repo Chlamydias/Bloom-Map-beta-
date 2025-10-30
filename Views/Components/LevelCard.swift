@@ -49,7 +49,7 @@ struct LevelCard: View {
                     ForEach(Array(rooms.enumerated()), id: \.element) { index, room in
                         HStack(spacing: 10) {
                             Image(systemName: Constants.Assets.System.arrowForward)
-                                .font(.system(size: Constants.Typography.smallSize))
+                                .font(.system(size: Constants.Typography.Tiny.size))
                                 .foregroundColor(
                                     isSelected ? Color.selectedBackground : Color.coralRedDimmed
                                 )

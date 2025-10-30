@@ -33,12 +33,16 @@ struct RoomDetailView: View {
                     TypewriterText(
                         room.name,
                         textJapanese: room.nameJapanese,
-                        font: .system(size: 28, weight: .bold, design: .monospaced),
+                        font: .system(
+                            size: Constants.Typography.Hero.size,
+                            weight: Constants.Typography.Hero.weight,
+                            design: Constants.Typography.Hero.design
+                        ),
                         color: .green,
-                        speed: 30,
+                        speed: Constants.Typewriter.veryFastSpeed,
                         delay: 0,
                         showCursor: true,
-                        cursorBlinkSpeed: 0.5,
+                        cursorBlinkSpeed: Constants.Typewriter.cursorBlinkSpeed,
                         keepCursorAfterComplete: false
                     )
                     
@@ -63,12 +67,16 @@ struct RoomDetailView: View {
                 // Description
                 TypewriterText(
                     room.description,
-                    font: .system(size: 18, design: .monospaced),
-                    color: .green.opacity(0.9),
-                    speed: 25,
+                    font: .system(
+                        size: Constants.Typography.BodyLarge.size,
+                        weight: Constants.Typography.BodyLarge.weight,
+                        design: Constants.Typography.BodyLarge.design
+                    ),
+                    color: .green.opacity(Constants.Typography.Opacity.high),
+                    speed: Constants.Typewriter.fastSpeed,
                     delay: 0.8,
                     showCursor: true,
-                    cursorBlinkSpeed: 0.5,
+                    cursorBlinkSpeed: Constants.Typewriter.cursorBlinkSpeed,
                     keepCursorAfterComplete: false
                 )
                 .lineSpacing(4)
@@ -77,9 +85,13 @@ struct RoomDetailView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     TypewriterText(
                         "FEATURES:",
-                        font: .system(size: 16, weight: .bold, design: .monospaced),
+                        font: .system(
+                            size: Constants.Typography.Body.size,
+                            weight: Constants.Typography.Body.weight,
+                            design: Constants.Typography.Body.design
+                        ),
                         color: .green,
-                        speed: 30,
+                        speed: Constants.Typewriter.veryFastSpeed,
                         delay: 1.5,
                         showCursor: false
                     )
@@ -87,17 +99,24 @@ struct RoomDetailView: View {
                     ForEach(Array(room.features.enumerated()), id: \.offset) { index, feature in
                         HStack(spacing: 12) {
                             Text("▸")
-                                .font(.system(size: 16, design: .monospaced))
+                                .font(.system(
+                                    size: Constants.Typography.Body.size,
+                                    design: Constants.Typography.Body.design
+                                ))
                                 .foregroundColor(.green)
                             
                             TypewriterText(
                                 feature,
-                                font: .system(size: 16, design: .monospaced),
-                                color: .green.opacity(0.8),
-                                speed: 25,
+                                font: .system(
+                                    size: Constants.Typography.CaptionRegular.size,
+                                    weight: Constants.Typography.CaptionRegular.weight,
+                                    design: Constants.Typography.CaptionRegular.design
+                                ),
+                                color: .green.opacity(Constants.Typography.Opacity.medium),
+                                speed: Constants.Typewriter.fastSpeed,
                                 delay: 2.0 + Double(index) * 0.3,
                                 showCursor: index == room.features.count - 1,
-                                cursorBlinkSpeed: 0.5,
+                                cursorBlinkSpeed: Constants.Typewriter.cursorBlinkSpeed,
                                 keepCursorAfterComplete: true
                             )
                         }
