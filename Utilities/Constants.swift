@@ -230,27 +230,36 @@ enum Constants {
         static let roomTextMaxZoom: CGFloat = 1.0
         static let roomTextMaxSize: CGFloat = 16
         
+        // Minimum readable text size (below this, text will be hidden)
+        static let minimumReadableTextSize: CGFloat = 6
+        
         /// Calculate room text size based on zoom level
+        /// - Returns 0 if calculated size would be below minimumReadableTextSize
         /// - At zoom < 0.35: returns 0 (hidden)
         /// - At zoom = 0.5: returns 10pts
         /// - At zoom = 1.0: returns 16pts
         /// - Interpolates between these values
         static func roomTextSize(for zoomScale: CGFloat) -> CGFloat {
+            var calculatedSize: CGFloat
+            
             if zoomScale < roomTextHideZoom {
-                return 0 // Hide text
+                calculatedSize = 0 // Hide text
             } else if zoomScale < roomTextMinZoom {
                 // Interpolate between 0 and 10pts (from 0.35 to 0.5 zoom)
                 let progress = (zoomScale - roomTextHideZoom) / (roomTextMinZoom - roomTextHideZoom)
-                return roomTextMinSize * progress
+                calculatedSize = roomTextMinSize * progress
             } else if zoomScale <= roomTextMaxZoom {
                 // Interpolate between 10pts and 16pts (from 0.5 to 1.0 zoom)
                 let progress = (zoomScale - roomTextMinZoom) / (roomTextMaxZoom - roomTextMinZoom)
-                return roomTextMinSize + (roomTextMaxSize - roomTextMinSize) * progress
+                calculatedSize = roomTextMinSize + (roomTextMaxSize - roomTextMinSize) * progress
             } else {
                 // Above 1.0 zoom, keep growing proportionally
                 let extraZoom = zoomScale - roomTextMaxZoom
-                return roomTextMaxSize + (roomTextMaxSize - roomTextMinSize) * extraZoom
+                calculatedSize = roomTextMaxSize + (roomTextMaxSize - roomTextMinSize) * extraZoom
             }
+            
+            // Hide text if it would be below the minimum readable size
+            return calculatedSize < minimumReadableTextSize ? 0 : calculatedSize
         }
         
         // Room Strokes

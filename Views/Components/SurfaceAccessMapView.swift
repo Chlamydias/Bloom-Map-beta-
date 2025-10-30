@@ -20,8 +20,8 @@ struct SurfaceAccessMapView: View {
         ZStack {
             // Surface Lift (top hexagon with arrows)
             VStack {
-                Image(systemName: "arrow.up")
-                    .font(.system(size: 40 / zoomScale, weight: .bold))
+                Image(systemName: "arrow.up.square.fill")
+                    .font(.system(size: 20 / zoomScale, weight: .bold))
                     .foregroundColor(Color.coralRed)
                 
                 // Calculate responsive text size
@@ -88,8 +88,8 @@ struct SurfaceAccessMapView: View {
                         .tracking(Constants.MapStyling.roomTextTracking / zoomScale)
                 }
                 
-                Image(systemName: "arrow.down")
-                    .font(.system(size: 40 / zoomScale, weight: .bold))
+                Image(systemName: "arrow.down.app.fill")
+                    .font(.system(size: 20 / zoomScale, weight: .bold))
                     .foregroundColor(Color.coralRed)
             }
             .frame(width: 332, height: 332)
@@ -151,8 +151,8 @@ struct SurfaceAccessMapView: View {
             
             // Pathway from Transit Monitor left (horizontal)
             Path { path in
-                path.move(to: CGPoint(x: 120, y: 789))
-                path.addLine(to: CGPoint(x: 278, y: 789))
+                path.move(to: CGPoint(x: 198, y: 789))
+                path.addLine(to: CGPoint(x: 357, y: 789))
             }
             .stroke(
                 Color.coralRed,
@@ -165,7 +165,7 @@ struct SurfaceAccessMapView: View {
             
             // Door icon for horizontal pathway
             DoorIconView(zoomScale: zoomScale)
-                .position(x: 120, y: 789)
+                .position(x: 198, y: 789)
             
             // Pathway from Surface Lift down to Security Gate
             PathwayView(
@@ -260,14 +260,18 @@ struct DoorIconView: View {
     let zoomScale: CGFloat
     
     var body: some View {
+        // Ensure door icons have a minimum size of 20
+        let iconSize = max(20, 20 / zoomScale)
+        let innerIconSize = max(20, 20 / zoomScale)
+        
         ZStack {
             Circle()
                 .fill(Color.coralRed)
-                .frame(width: 20 / zoomScale, height: 20 / zoomScale)
+                .frame(width: iconSize, height: iconSize)
             
-            Image(systemName: "door.left.hand.open")
-                .font(.system(size: 10 / zoomScale, weight: .bold))
-                .foregroundColor(.white)
+            Image(systemName: "smallcircle.circle")
+                .font(.system(size: innerIconSize, weight: .bold))
+                .foregroundColor(.black)
         }
     }
 }
