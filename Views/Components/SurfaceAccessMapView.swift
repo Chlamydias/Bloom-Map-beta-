@@ -11,26 +11,26 @@ import SwiftUI
 // MARK: - Surface Access Map View
 struct SurfaceAccessMapView: View {
     let zoomScale: CGFloat
-    
-    // Calculate the effective scale that will be applied by parent's .scaleEffect()
-    // For Surface Access: parallaxScale = 1.0 + (zoomScale - 1.0) * 0.02
-    // But we want to counter the full zoom, so we use the parent's zoomScale directly
-    
+
+    // Cache text size calculation once per body evaluation (optimization)
+    private var textSize: CGFloat {
+        Constants.MapStyling.roomTextSize(for: zoomScale)
+    }
+
     var body: some View {
+        let cachedTextSize = textSize  // Single calculation, reused below
+
         ZStack {
             // Surface Lift (top hexagon with arrows)
             VStack {
                 Image(systemName: "arrow.up.square.fill")
                     .font(.system(size: 20 / zoomScale, weight: .bold))
                     .foregroundColor(Color.coralRed)
-                
-                // Calculate responsive text size
-                let textSize = Constants.MapStyling.roomTextSize(for: zoomScale)
-                
-                if textSize > 0 {
+
+                if cachedTextSize > 0 {
                     Text("SURFACE LIFT")
                         .font(.system(
-                            size: textSize / zoomScale,
+                            size: cachedTextSize / zoomScale,
                             weight: Constants.MapStyling.roomTextWeight,
                             design: .monospaced
                         ))
@@ -44,50 +44,50 @@ struct SurfaceAccessMapView: View {
                     .stroke(Color.coralRed, lineWidth: 2 / zoomScale)
             )
             .position(x: 496, y: 164)
-            
+
             // Security Gate Room
             RoomBox(
                 label: "SECURITY\nGATE",
                 width: 198,
                 height: 196,
-                zoomScale: zoomScale
+                zoomScale: zoomScale,
+                textSize: cachedTextSize
             )
             .position(x: 496, y: 600)
-            
+
             // Transit Monitor Room
             RoomBox(
                 label: "TRANSIT\nMONITOR",
                 width: 198,
                 height: 196,
-                zoomScale: zoomScale
+                zoomScale: zoomScale,
+                textSize: cachedTextSize
             )
             .position(x: 298, y: 600)
-            
+
             // Monitoring Station 01
             RoomBox(
                 label: "MONITORING\nSTATION 01",
                 width: 198,
                 height: 395,
-                zoomScale: zoomScale
+                zoomScale: zoomScale,
+                textSize: cachedTextSize
             )
             .position(x: 99, y: 895)
-            
+
             // Main Lift (large box at bottom)
             VStack {
-                // Calculate responsive text size
-                let textSize = Constants.MapStyling.roomTextSize(for: zoomScale)
-                
-                if textSize > 0 {
+                if cachedTextSize > 0 {
                     Text("MAIN LIFT")
                         .font(.system(
-                            size: textSize / zoomScale,
+                            size: cachedTextSize / zoomScale,
                             weight: Constants.MapStyling.roomTextWeight,
                             design: .monospaced
                         ))
                         .foregroundColor(.white)
                         .tracking(Constants.MapStyling.roomTextTracking / zoomScale)
                 }
-                
+
                 Image(systemName: "arrow.down.app.fill")
                     .font(.system(size: 20 / zoomScale, weight: .bold))
                     .foregroundColor(Color.coralRed)
@@ -187,16 +187,14 @@ struct RoomBox: View {
     let width: CGFloat
     let height: CGFloat
     let zoomScale: CGFloat
-    
+    let textSize: CGFloat  // Pre-calculated by parent to avoid redundant computation
+
     var body: some View {
         ZStack {
             Rectangle()
                 .stroke(Color.coralRed, lineWidth: 2 / zoomScale)
                 .frame(width: width, height: height)
-            
-            // Calculate responsive text size
-            let textSize = Constants.MapStyling.roomTextSize(for: zoomScale)
-            
+
             if textSize > 0 {
                 Text(label)
                     .font(.system(

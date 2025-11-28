@@ -60,27 +60,30 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
     
     func updateUIView(_ scrollView: UIScrollView, context: Context) {
         context.coordinator.hostingController.rootView = content
-        
+
         // Update parent reference
         context.coordinator.updateParent(self)
-        
-        // Force layout update
+
+        // Only perform initial setup once to avoid redundant layout passes
+        guard !context.coordinator.hasCompletedInitialSetup else { return }
+
+        // Force layout update only on first setup
         scrollView.setNeedsLayout()
         scrollView.layoutIfNeeded()
-        
-        // Apply saved zoom and offset after a brief delay to ensure layout is complete
+
+        // Apply initial position after layout is complete
         DispatchQueue.main.async {
-            if zoomScale == Constants.Zoom.default && contentOffset == .zero {
-                // First time setup - center on specified coordinates
-                let scrollViewSize = scrollView.bounds.size
-                let offsetX = initialCenterX - (scrollViewSize.width / 2)
-                let offsetY = initialCenterY - (scrollViewSize.height / 2)
-                scrollView.contentOffset = CGPoint(x: max(0, offsetX), y: max(0, offsetY))
-            } else {
-                // Restore saved position
-                scrollView.zoomScale = zoomScale
-                scrollView.contentOffset = contentOffset
-            }
+            guard !context.coordinator.hasCompletedInitialSetup else { return }
+
+            // First time setup - center on specified coordinates
+            let scrollViewSize = scrollView.bounds.size
+            guard scrollViewSize.width > 0, scrollViewSize.height > 0 else { return }
+
+            let offsetX = self.initialCenterX - (scrollViewSize.width / 2)
+            let offsetY = self.initialCenterY - (scrollViewSize.height / 2)
+            scrollView.contentOffset = CGPoint(x: max(0, offsetX), y: max(0, offsetY))
+
+            context.coordinator.hasCompletedInitialSetup = true
         }
     }
     
@@ -94,25 +97,26 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
     class Coordinator: NSObject, UIScrollViewDelegate {
         let hostingController: UIHostingController<Content>
         private var parent: ZoomableScrollView?
-        
+        var hasCompletedInitialSetup = false  // Track initial setup to avoid redundant layout
+
         init(hostingController: UIHostingController<Content>, parent: ZoomableScrollView) {
             self.hostingController = hostingController
             self.parent = parent
             super.init()
         }
-        
+
         func updateParent(_ parent: ZoomableScrollView) {
             self.parent = parent
         }
-        
+
         func viewForZooming(in scrollView: UIScrollView) -> UIView? {
             return hostingController.view
         }
-        
+
         func scrollViewDidZoom(_ scrollView: UIScrollView) {
             parent?.zoomScale = scrollView.zoomScale
         }
-        
+
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
             parent?.contentOffset = scrollView.contentOffset
         }

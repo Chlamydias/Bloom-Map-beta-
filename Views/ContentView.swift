@@ -17,7 +17,8 @@ struct ContentView: View {
     @State private var selectedRoom: Room?
     @State private var showRoomDetail = false
     @StateObject private var motionManager = MotionManager()
-    
+    @StateObject private var animationCoordinator = AnimationCoordinator()
+
     private let haptic = UIImpactFeedbackGenerator(style: .medium)
     
     var body: some View {
@@ -34,10 +35,14 @@ struct ContentView: View {
             handleFloorChange()
         }
         .onChange(of: zoomScale) { _, newValue in
-            // Print zoom level for testing
+            #if DEBUG
+            // Print zoom level for testing (debug builds only)
             print("🔍 Zoom Level: \(String(format: "%.2f", newValue))x")
+            #endif
         }
         .onAppear {
+            // Prepare haptic feedback generator for faster response
+            haptic.prepare()
             simulateLoading()
         }
     }
@@ -68,10 +73,10 @@ struct ContentView: View {
             )
             .modifier(
                 IntenseChromaticAberrationModifier(
-                    motionManager: motionManager
+                    animationCoordinator: animationCoordinator
                 )
             )
-            
+
             // Index overlay
             if showIndex {
                 IndexView(
@@ -86,7 +91,7 @@ struct ContentView: View {
                 )
                 .modifier(
                     IntenseChromaticAberrationModifier(
-                        motionManager: motionManager,
+                        animationCoordinator: animationCoordinator,
                         reducedIntensity: true
                     )
                 )
@@ -104,7 +109,7 @@ struct ContentView: View {
                             )
                             .modifier(
                                 IntenseChromaticAberrationModifier(
-                                    motionManager: motionManager
+                                    animationCoordinator: animationCoordinator
                                 )
                             )
                         Spacer()
@@ -125,13 +130,12 @@ struct ContentView: View {
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .overlay {
-            CRTScanlinesOverlay()
+            CRTScanlinesOverlay(animationCoordinator: animationCoordinator)
         }
         .overlay {
             CRTDistortionLineOverlay(
-                speed: Constants.CRTEffects.distortionSpeed,
+                animationCoordinator: animationCoordinator,
                 height: Constants.CRTEffects.distortionHeight,
-                intensity: Constants.CRTEffects.distortionIntensity,
                 staticTrailHeight: Constants.CRTEffects.staticTrailHeight,
                 staticIntensity: Constants.CRTEffects.staticIntensity,
                 staticDensity: Constants.CRTEffects.staticDensity,
@@ -148,12 +152,12 @@ struct ContentView: View {
     }
     
     // MARK: - Map View
-    
+
     private var mapView: some View {
         VStack(spacing: 0) {
             Spacer()
                 .frame(height: 0)
-            
+
             ZoomableScrollView(
                 zoomScale: $zoomScale,
                 contentOffset: $contentOffset,
@@ -161,13 +165,9 @@ struct ContentView: View {
                 initialCenterY: Constants.MapPosition.initialCenterY
             ) {
                 ZStack {
-                    // Render all floor layers with parallax
-                    ForEach([
-                        Constants.Floors.maintenanceNumber,
-                        Constants.Floors.labsNumber,
-                        Constants.Floors.surfaceAccessNumber,
-                        Constants.Floors.surfaceNumber
-                    ], id: \.self) { floorNumber in
+                    // Only render visible floors (current + adjacent below)
+                    // This reduces rendering from 4 floors to max 2
+                    ForEach(visibleFloors, id: \.self) { floorNumber in
                         FloorLayerView(
                             floorNumber: floorNumber,
                             currentFloor: currentFloor,
@@ -183,6 +183,28 @@ struct ContentView: View {
                 )
             }
         }
+    }
+
+    /// Returns only the floors that should be rendered (current + adjacent below)
+    private var visibleFloors: [Int] {
+        var floors: [Int] = []
+
+        // Adjacent floor below (higher number = deeper underground)
+        // Render this first so it appears behind the current floor
+        let adjacentFloor = currentFloor + 1
+        if adjacentFloor <= Constants.Floors.maintenanceNumber {
+            floors.append(adjacentFloor)
+        }
+
+        // Special case: When on Maintenance (4), show Labs (3) above instead
+        if currentFloor == Constants.Floors.maintenanceNumber {
+            floors.append(Constants.Floors.labsNumber)
+        }
+
+        // Current floor (rendered on top)
+        floors.append(currentFloor)
+
+        return floors
     }
     
     // MARK: - Actions
@@ -200,7 +222,6 @@ struct ContentView: View {
     /// Handles notes button press
     private func handleNotesPressed() {
         // TODO: Implement notes functionality
-        print("Notes button pressed")
     }
     
     /// Toggles the floor index overlay
@@ -244,22 +265,22 @@ struct ZoomDebugView: View {
 
 // MARK: - CRT Scanlines Overlay
 struct CRTScanlinesOverlay: View {
-    @State private var animationOffset: CGFloat = 0
-    
+    @ObservedObject var animationCoordinator: AnimationCoordinator
+
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                // Scanlines
+                // Scanlines - uses coordinator's scanlineOffset instead of local animation
                 Canvas { context, size in
                     let lineCount = Int(size.height / Constants.CRTEffects.scanlineHeight) + 1
-                    
+
                     for i in 0..<lineCount {
-                        let y = CGFloat(i) * Constants.CRTEffects.scanlineHeight + animationOffset
+                        let y = CGFloat(i) * Constants.CRTEffects.scanlineHeight + animationCoordinator.scanlineOffset
                         if y >= 0 && y <= size.height {
                             var path = Path()
                             path.move(to: CGPoint(x: 0, y: y))
                             path.addLine(to: CGPoint(x: size.width, y: y))
-                            
+
                             context.stroke(
                                 path,
                                 with: .color(.black.opacity(Constants.CRTEffects.scanlineOpacity)),
@@ -268,7 +289,7 @@ struct CRTScanlinesOverlay: View {
                         }
                     }
                 }
-                
+
                 // Vignette
                 RadialGradient(
                     gradient: Gradient(colors: [
@@ -279,7 +300,7 @@ struct CRTScanlinesOverlay: View {
                     startRadius: geometry.size.width * Constants.CRTEffects.vignetteInnerRadius,
                     endRadius: geometry.size.width * Constants.CRTEffects.vignetteOuterRadius
                 )
-                
+
                 // Subtle noise overlay
                 Rectangle()
                     .fill(.black.opacity(Constants.CRTEffects.noiseOpacity))
@@ -288,75 +309,60 @@ struct CRTScanlinesOverlay: View {
             .allowsHitTesting(false)
         }
         .ignoresSafeArea()
-        .onAppear {
-            withAnimation(
-                .linear(duration: 2)
-                .repeatForever(autoreverses: false)
-            ) {
-                animationOffset = Constants.CRTEffects.scanlineHeight
-            }
-        }
     }
 }
 
 // MARK: - Intense Chromatic Aberration Modifier
 /// ViewModifier that creates an intense chromatic aberration zone that follows the scan line
 struct IntenseChromaticAberrationModifier: ViewModifier {
-    let motionManager: MotionManager
+    @ObservedObject var animationCoordinator: AnimationCoordinator
     var reducedIntensity: Bool = false
-    
+
     func body(content: Content) -> some View {
         GeometryReader { geometry in
+            let currentY = animationCoordinator.distortionY(for: geometry.size.height)
+
+            let chromaticStrength = reducedIntensity
+                ? Constants.CRTEffects.horizontalChromaticStrength * 0.5
+                : Constants.CRTEffects.horizontalChromaticStrength
+
+            let contrastIntensity = reducedIntensity
+                ? Constants.CRTEffects.contrastIntensity * 0.5
+                : Constants.CRTEffects.contrastIntensity
+
             ZStack {
                 // Original content
                 content
-                
+
                 // Intense effects layer that follows the scan line
-                TimelineView(.animation) { timeline in
-                    let progress = (timeline.date.timeIntervalSinceReferenceDate
-                        .truncatingRemainder(dividingBy: Constants.CRTEffects.distortionSpeed)
-                        / Constants.CRTEffects.distortionSpeed)
-                    let startY: CGFloat = -Constants.CRTEffects.distortionHeight
-                    let endY: CGFloat = geometry.size.height + Constants.CRTEffects.distortionHeight
-                    let currentY = startY + (CGFloat(progress) * (endY - startY))
-                    
-                    let chromaticStrength = reducedIntensity
-                        ? Constants.CRTEffects.horizontalChromaticStrength * 0.5
-                        : Constants.CRTEffects.horizontalChromaticStrength
-                    
-                    let contrastIntensity = reducedIntensity
-                        ? Constants.CRTEffects.contrastIntensity * 0.5
-                        : Constants.CRTEffects.contrastIntensity
-                    
-                    content
-                        .horizontalChromaticAberration(strength: Float(chromaticStrength))
-                        .extremeContrast(intensity: Float(contrastIntensity))
-                        .mask(
-                            Rectangle()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [
-                                            .clear,
-                                            .black.opacity(0.3),
-                                            .black.opacity(0.7),
-                                            .black.opacity(1.0),
-                                            .black.opacity(1.0)
-                                        ],
-                                        startPoint: .top,
-                                        endPoint: .bottom
-                                    )
+                content
+                    .horizontalChromaticAberration(strength: Float(chromaticStrength))
+                    .extremeContrast(intensity: Float(contrastIntensity))
+                    .mask(
+                        Rectangle()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        .clear,
+                                        .black.opacity(0.3),
+                                        .black.opacity(0.7),
+                                        .black.opacity(1.0),
+                                        .black.opacity(1.0)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
                                 )
-                                .frame(
-                                    width: geometry.size.width,
-                                    height: Constants.CRTEffects.intenseEffectsHeight
-                                )
-                                .position(
-                                    x: geometry.size.width / 2,
-                                    y: currentY - (Constants.CRTEffects.intenseEffectsHeight / 2)
-                                )
-                        )
-                        .allowsHitTesting(false)
-                }
+                            )
+                            .frame(
+                                width: geometry.size.width,
+                                height: Constants.CRTEffects.intenseEffectsHeight
+                            )
+                            .position(
+                                x: geometry.size.width / 2,
+                                y: currentY - (Constants.CRTEffects.intenseEffectsHeight / 2)
+                            )
+                    )
+                    .allowsHitTesting(false)
             }
         }
     }

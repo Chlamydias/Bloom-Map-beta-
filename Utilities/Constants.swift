@@ -54,28 +54,78 @@ enum Constants {
     
     // MARK: - Parallax Settings
     enum Parallax {
+        static let adjacentFloorOpacity: Double = 0.1
+        static let adjacentFloorBlur: CGFloat = 2
+
+        /// Consolidated parallax configuration for each floor
+        struct Config {
+            let rollMultiplier: Double
+            let pitchMultiplier: Double
+            let offsetScale: Double
+            let zoomScale: Double  // Positive = zoom in increases scale, negative = decreases
+        }
+
+        /// Get parallax config for a floor number (single lookup instead of 4 switch statements)
+        static func config(for floorNumber: Int) -> Config {
+            switch floorNumber {
+            case Floors.maintenanceNumber:
+                return Config(
+                    rollMultiplier: 24,
+                    pitchMultiplier: 24,
+                    offsetScale: 0.06,
+                    zoomScale: -0.06
+                )
+            case Floors.labsNumber:
+                return Config(
+                    rollMultiplier: 36,
+                    pitchMultiplier: 36,
+                    offsetScale: 0.04,
+                    zoomScale: -0.03
+                )
+            case Floors.surfaceAccessNumber:
+                return Config(
+                    rollMultiplier: 48,
+                    pitchMultiplier: 48,
+                    offsetScale: 0.02,
+                    zoomScale: 0.02
+                )
+            case Floors.surfaceNumber:
+                return Config(
+                    rollMultiplier: 60,
+                    pitchMultiplier: 60,
+                    offsetScale: 0.01,
+                    zoomScale: 0.04
+                )
+            default:
+                return Config(
+                    rollMultiplier: 0,
+                    pitchMultiplier: 0,
+                    offsetScale: 0,
+                    zoomScale: 0
+                )
+            }
+        }
+
+        // Legacy accessors for backwards compatibility (can be removed later)
         static let maintenanceRollMultiplier: Double = 24
         static let maintenancePitchMultiplier: Double = 24
         static let maintenanceOffsetScale: Double = 0.06
         static let maintenanceZoomScale: Double = 0.06
-        
+
         static let labsRollMultiplier: Double = 36
         static let labsPitchMultiplier: Double = 36
         static let labsOffsetScale: Double = 0.04
         static let labsZoomScale: Double = 0.03
-        
+
         static let surfaceAccessRollMultiplier: Double = 48
         static let surfaceAccessPitchMultiplier: Double = 48
         static let surfaceAccessOffsetScale: Double = 0.02
         static let surfaceAccessZoomScale: Double = 0.02
-        
+
         static let surfaceRollMultiplier: Double = 60
         static let surfacePitchMultiplier: Double = 60
         static let surfaceOffsetScale: Double = 0.01
         static let surfaceZoomScale: Double = 0.04
-        
-        static let adjacentFloorOpacity: Double = 0.1
-        static let adjacentFloorBlur: CGFloat = 2
     }
     
     // MARK: - CRT Effects
@@ -312,7 +362,9 @@ enum Constants {
     
     // MARK: - Motion
     enum Motion {
-        static let updateInterval: Double = 0.01
+        /// 30Hz update rate - sufficient for smooth parallax while reducing CPU/battery usage
+        /// (Previously 0.01 = 100Hz which caused excessive SwiftUI re-renders)
+        static let updateInterval: Double = 0.033
     }
     
     // MARK: - Asset Names
