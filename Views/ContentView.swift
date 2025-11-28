@@ -63,7 +63,6 @@ struct ContentView: View {
                 currentFloor: currentFloor,
                 showIndex: showIndex,
                 motionManager: motionManager,
-                onNotesPressed: handleNotesPressed,
                 onSelectLevelPressed: toggleIndex
             )
             .chromaticAberration(
