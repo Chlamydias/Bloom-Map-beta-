@@ -211,7 +211,7 @@ struct RoomBox: View {
                 .frame(width: width, height: height)
             
             // Calculate responsive text size - always visible, smoothly scales
-            let baseTextSize = Constants.MapStyling.roomTextMaxSize
+            let baseTextSize: CGFloat = 8
             let scaledTextSize = baseTextSize / zoomScale
             
             // Calculate available space for text (accounting for padding and background)
