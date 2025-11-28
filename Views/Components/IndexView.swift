@@ -131,8 +131,8 @@ struct IndexView: View {
                     }
                 }
                 .padding(Constants.Layout.standardPadding)
-                .padding(.top, 0)
-                .padding(.bottom, 75)
+                .padding(.top, 38)
+                .padding(.bottom, 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

@@ -225,25 +225,19 @@ extension View {
     }
 }
 
-// MARK: - Static Noise Effect
-/// GPU-accelerated static noise for CRT scan line trail effect
-/// Replaces CPU-intensive Canvas drawing with shader-based noise generation
-struct StaticNoiseEffect: ViewModifier {
-    let time: Float
+// MARK: - Color Inversion Effect
+/// Inverts colors for scan line effect
+struct ColorInversionEffect: ViewModifier {
     let intensity: Float
-    let density: Float
-    let trailHeight: Float
-
+    
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
             content
-                .colorEffect(
-                    ShaderLibrary.staticNoise(
-                        .float(time),
-                        .float(intensity),
-                        .float(density),
-                        .float(trailHeight)
-                    )
+                .layerEffect(
+                    ShaderLibrary.colorInversion(
+                        .float(intensity)
+                    ),
+                    maxSampleOffset: .zero
                 )
         } else {
             content
@@ -252,23 +246,9 @@ struct StaticNoiseEffect: ViewModifier {
 }
 
 extension View {
-    /// Applies GPU-accelerated static noise effect
-    /// - Parameters:
-    ///   - time: Animation time for noise variation
-    ///   - intensity: Brightness/visibility of noise (default: 1.2)
-    ///   - density: How dense the noise particles are (default: 1.0)
-    ///   - trailHeight: Height of the trail area for fade calculation
-    func staticNoise(
-        time: Float,
-        intensity: Float = 1.2,
-        density: Float = 1.0,
-        trailHeight: Float = 100.0
-    ) -> some View {
-        modifier(StaticNoiseEffect(
-            time: time,
-            intensity: intensity,
-            density: density,
-            trailHeight: trailHeight
-        ))
+    /// Applies color inversion effect
+    /// - Parameter intensity: Inversion intensity from 0.0 (no inversion) to 1.0 (full inversion)
+    func colorInversion(intensity: Float = 1.0) -> some View {
+        modifier(ColorInversionEffect(intensity: intensity))
     }
 }

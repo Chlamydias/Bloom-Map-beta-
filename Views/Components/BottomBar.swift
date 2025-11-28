@@ -2,7 +2,7 @@
 //  BottomBar.swift
 //  Bloom Map
 //
-//  Bottom navigation bar with floor name and action buttons
+//  Bottom navigation bar with action buttons
 //
 
 import SwiftUI
@@ -12,172 +12,165 @@ struct BottomBar: View {
     let currentFloor: Int
     let showIndex: Bool
     let motionManager: MotionManager
-    let onNotesPressed: () -> Void
     let onSelectLevelPressed: () -> Void
+    
+    // MARK: - Configurable Properties
+    
+    /// The width of the stroke border around the bar
+    var strokeWidth: CGFloat = 4
+    
+    /// Vertical offset from the bottom edge (negative values move up, positive moves down)
+    var verticalOffset: CGFloat = 0
+    
+    /// The corner radius to match the main view's corners
+    /// Default value matches typical iPad display corner radius
+    var cornerRadius: CGFloat = 39
+    
+    // MARK: - Private Properties
     
     private let haptic = UIImpactFeedbackGenerator(style: .medium)
     
+    @State private var detectedCornerRadius: CGFloat?
+    
+    /// Get the actual display corner radius from the device screen
+    private var displayCornerRadius: CGFloat {
+        // Use detected corner radius if available, otherwise fallback to provided cornerRadius
+        if let detected = detectedCornerRadius {
+            return detected
+        }
+        
+        // Try to get corner radius from the key window
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let window = windowScene.windows.first {
+            // Access the private _cornerRadius property via KVC
+            if let radius = window.value(forKey: "_" + "cornerRadius") as? CGFloat, radius > 0 {
+                return radius
+            }
+        }
+        
+        // Fallback to the provided cornerRadius if unavailable
+        return cornerRadius
+    }
+    
+    /// Calculate the effective corner radius based on offset from the screen edge
+    /// As the view moves away from the bottom edge, the radius should decrease to maintain
+    /// the appearance of following the viewport's contour
+    private var effectiveCornerRadius: CGFloat {
+        // Use absolute value of vertical offset (negative offset moves up)
+        let offsetDistance = abs(verticalOffset)
+        
+        // When at the bottom edge (offset = 0), use the actual display corner radius
+        // As we move up (offset increases), decrease the radius proportionally
+        // This maintains the visual contour with the screen edge
+        let adjustedRadius = max(0, displayCornerRadius - offsetDistance)
+        
+        return adjustedRadius
+    }
+    
     var body: some View {
-        VStack {
-            Spacer()
-            
-            ZStack {
-                // Gradient background
-                LinearGradient(
-                    gradient: Gradient(stops: [
-                        Gradient.Stop(color: Color.selectedBackground.opacity(0), location: 0.00),
-                        Gradient.Stop(color: Color.selectedBackground.opacity(0), location: 1.00)
-                    ]),
-                    startPoint: UnitPoint(x: 0.5, y: 0),
-                    endPoint: UnitPoint(x: 0.5, y: 1)
-                )
-                .frame(height: Constants.Layout.bottomBarHeight)
+        GeometryReader { geometry in
+            VStack {
                 
-                // Content
-                HStack(spacing: 10) {
-                    // Left side - Map name with typewriter
-                    HStack(spacing: 0) {
-                        TypewriterText(
-                            "CHOI LABS / ",
-                            textJapanese: "チョイ研究所 / ",
-                            font: .system(
-                                size: Constants.Typography.titleSize,
-                                weight: Constants.Typography.heavyWeight,
-                                design: .monospaced
-                            ),
-                            color: .white,
-                            speed: Constants.Typewriter.fastSpeed
-                        )
+                Spacer()
+            
+                ZStack {
+                    // Content
+                    HStack {
+                        Spacer()
                         
-                        TypewriterText(
-                            floorName(for: currentFloor),
-                            textJapanese: floorNameJapanese(for: currentFloor),
-                            font: .system(
-                                size: Constants.Typography.titleSize,
-                                weight: Constants.Typography.heavyWeight,
-                                design: .monospaced
-                            ),
-                            color: .white,
-                            speed: Constants.Typewriter.fastSpeed
-                        )
-                    }
-                    .textCase(.uppercase)
-                    .kerning(Constants.Typography.titleKerning)
-                    
-                    Spacer()
-                    
-                    // Right side - Buttons
-                    HStack(spacing: 10) {
-                        // View Notes button
-                        Button(action: {
-                            haptic.impactOccurred()
-                            onNotesPressed()
-                        }) {
-                            Text("VIEW NOTES")
-                                .font(.system(
-                                    size: Constants.Typography.bodySize,
-                                    weight: Constants.Typography.boldWeight,
-                                    design: .monospaced
-                                ))
-                                .foregroundColor(.darkBorder)
-                                .textCase(.uppercase)
-                                .frame(
-                                    width: Constants.UI.buttonWidth,
-                                    height: Constants.UI.buttonHeight
-                                )
-                                .background(Color.coralRed)
-                                .overlay(
-                                    Rectangle()
-                                        .stroke(Color.darkBorder, lineWidth: Constants.UI.borderWidth)
-                                )
-                        }
-                        
-                        // Select Level button
-                        Button(action: {
-                            haptic.impactOccurred()
-                            onSelectLevelPressed()
-                        }) {
-                            if showIndex {
-                                HStack(spacing: 10) {
-                                    Text("CLOSE")
-                                        .font(.system(
-                                            size: Constants.Typography.bodySize,
-                                            weight: Constants.Typography.boldWeight,
-                                            design: .monospaced
-                                        ))
-                                        .foregroundColor(.coralRed)
-                                    
-                                    Image(systemName: Constants.Assets.System.xmark)
-                                        .font(.system(
-                                            size: Constants.UI.closeIconSize,
-                                            weight: Constants.Typography.boldWeight
-                                        ))
-                                        .foregroundColor(.coralRed)
-                                }
-                                .textCase(.uppercase)
-                                .frame(
-                                    width: Constants.UI.buttonWidth,
-                                    height: Constants.UI.buttonHeight
-                                )
-                                .background(Color.selectedBackground)
-                                .overlay(
-                                    Rectangle()
-                                        .stroke(Color.coralRed, lineWidth: Constants.UI.borderWidth)
-                                )
-                            } else {
-                                Text("SELECT LEVEL")
-                                    .font(.system(
-                                        size: Constants.Typography.bodySize,
-                                        weight: Constants.Typography.boldWeight,
-                                        design: .monospaced
-                                    ))
-                                    .foregroundColor(.darkBorder)
+                        // Center - Buttons
+                        HStack {
+                            // Select Level button
+                            Button(action: {
+                                haptic.impactOccurred()
+                                onSelectLevelPressed()
+                            }) {
+                                if showIndex {
+                                    HStack {
+                                        Text("CLOSE")
+                                            .font(.system(
+                                                size: Constants.Typography.bodySize,
+                                                weight: Constants.Typography.boldWeight,
+                                                design: .monospaced
+                                            ))
+                                            .foregroundColor(.coralRed)
+                                        
+                                        Image(systemName: Constants.Assets.System.xmark)
+                                            .font(.system(
+                                                size: Constants.UI.closeIconSize,
+                                                weight: Constants.Typography.boldWeight
+                                            ))
+                                            .foregroundColor(.coralRed)
+                                    }
                                     .textCase(.uppercase)
                                     .frame(
                                         width: Constants.UI.buttonWidth,
                                         height: Constants.UI.buttonHeight
                                     )
-                                    .background(Color.coralRed)
+                                    .background(Color.selectedBackground)
                                     .overlay(
                                         Rectangle()
-                                            .stroke(Color.darkBorder, lineWidth: Constants.UI.borderWidth)
+                                            .stroke(Color.coralRed, lineWidth: Constants.UI.borderWidth)
                                     )
+                                } else {
+                                    Text("SELECT LEVEL")
+                                        .font(.system(
+                                            size: Constants.Typography.bodySize,
+                                            weight: Constants.Typography.boldWeight,
+                                            design: .monospaced
+                                        ))
+                                        .foregroundColor(.darkBorder)
+                                        .textCase(.uppercase)
+                                        .frame(
+                                            width: Constants.UI.buttonWidth,
+                                            height: Constants.UI.buttonHeight
+                                        )
+                                        .background(Color.coralRed)
+                                        .overlay(
+                                            Rectangle()
+                                                .stroke(Color.darkBorder, lineWidth: Constants.UI.borderWidth)
+                                        )
+                                }
                             }
                         }
+                        
+                        Spacer()
                     }
+                    .padding(24)
+
                 }
-                .padding(.horizontal, Constants.Layout.standardPadding)
-                .padding(.bottom, 0)
+                .background(Color.dark.opacity(1))
+                .clipShape(
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 0,
+                        bottomLeadingRadius: effectiveCornerRadius,
+                        bottomTrailingRadius: effectiveCornerRadius,
+                        topTrailingRadius: 0
+                    )
+                )
+                .overlay(
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 0,
+                        bottomLeadingRadius: effectiveCornerRadius,
+                        bottomTrailingRadius: effectiveCornerRadius,
+                        topTrailingRadius: 0
+                    )
+                    .stroke(Color.coralRed, lineWidth: strokeWidth)
+                )
+                .offset(y: verticalOffset)
+                .chromaticAberration(
+                    strength: Constants.CRTEffects.chromaticAberrationStrength,
+                    pitch: motionManager.pitch,
+                    roll: motionManager.roll
+                )
+                .padding(.leading, geometry.safeAreaInsets.leading + 16)
+                .padding(.trailing, geometry.safeAreaInsets.trailing + 24)
+                .padding(.bottom, geometry.safeAreaInsets.bottom + 16)
             }
-            .chromaticAberration(
-                strength: Constants.CRTEffects.chromaticAberrationStrength,
-                pitch: motionManager.pitch,
-                roll: motionManager.roll
-            )
+            .ignoresSafeArea(.all, edges: .bottom)
         }
     }
-    
-    /// Returns the display name for a given floor number
-    private func floorName(for floor: Int) -> String {
-        switch floor {
-        case Constants.Floors.surfaceNumber: return Constants.Floors.Names.surface
-        case Constants.Floors.surfaceAccessNumber: return Constants.Floors.Names.surfaceAccess
-        case Constants.Floors.labsNumber: return Constants.Floors.Names.labs
-        case Constants.Floors.maintenanceNumber: return Constants.Floors.Names.maintenance
-        default: return ""
-        }
-    }
-    
-    /// Returns the Japanese display name for a given floor number
-    private func floorNameJapanese(for floor: Int) -> String {
-        switch floor {
-        case Constants.Floors.surfaceNumber: return Constants.Floors.NamesJapanese.surface
-        case Constants.Floors.surfaceAccessNumber: return Constants.Floors.NamesJapanese.surfaceAccess
-        case Constants.Floors.labsNumber: return Constants.Floors.NamesJapanese.labs
-        case Constants.Floors.maintenanceNumber: return Constants.Floors.NamesJapanese.maintenance
-        default: return ""
-        }
-    }
+
 }
 
 // MARK: - Preview
@@ -185,14 +178,13 @@ struct BottomBar: View {
     @Previewable @StateObject var motionManager = MotionManager()
     
     ZStack {
-        Color.crtBackground
+        Color.gray
             .ignoresSafeArea()
         
         BottomBar(
             currentFloor: Constants.Floors.labsNumber,
             showIndex: false,
             motionManager: motionManager,
-            onNotesPressed: {},
             onSelectLevelPressed: {}
         )
     }

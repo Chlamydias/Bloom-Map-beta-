@@ -212,42 +212,22 @@ using namespace metal;
     return half4(contrastedColor, color.a);
 }
 
-// MARK: - Static Noise Effect
-/// GPU-accelerated static noise for CRT scan line trail effect
-/// Replaces CPU-intensive Canvas drawing with shader-based noise generation
-[[ stitchable ]] half4 staticNoise(
+[[ stitchable ]] half4 colorInversion(
     float2 position,
-    half4 color,
-    float time,
-    float intensity,
-    float density,
-    float trailHeight
+    SwiftUI::Layer layer,
+    float intensity
 ) {
-    // Normalize Y position within the trail (0 = top/far, 1 = bottom/near scan line)
-    float normalizedY = position.y / trailHeight;
-
-    // Fade: densest at bottom (near scan line), fading toward top
-    float fade = normalizedY;
-
-    // Generate pseudo-random noise using position and time
-    // This matches the original Canvas implementation's noise algorithm
-    float seed = position.x * 12.9898 + position.y * 78.233 + time * 43758.5453;
-    float noise = fract(sin(seed) * 43758.5453);
-
-    // Threshold based on density (higher density = more visible particles)
-    float threshold = 0.5 - (density * 0.2);
-
-    // Only show noise above threshold
-    if (noise < threshold) {
-        return half4(0.0, 0.0, 0.0, 0.0); // Transparent
-    }
-
-    // Calculate final alpha with fade and intensity
-    float alpha = fade * 0.15 * intensity * noise;
-
-    // CRT green color (approximately 0.2, 1.0, 0.3)
-    half3 crtGreen = half3(0.2, 1.0, 0.3);
-
-    return half4(crtGreen * alpha, alpha);
+    // Sample the original color
+    half4 color = layer.sample(position);
+    
+    // Invert RGB channels (1.0 - value)
+    half3 inverted = half3(1.0) - color.rgb;
+    
+    // Mix between original and inverted based on intensity
+    // intensity = 0.0: no inversion, intensity = 1.0: full inversion
+    half3 result = mix(color.rgb, inverted, intensity);
+    
+    // Preserve alpha
+    return half4(result, color.a);
 }
 

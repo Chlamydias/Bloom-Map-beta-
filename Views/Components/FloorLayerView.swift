@@ -16,44 +16,82 @@ struct FloorLayerView: View {
     let zoomScale: CGFloat
     
     var body: some View {
-        Group {
-            if floorNumber == Constants.Floors.surfaceAccessNumber {
-                // Use native SwiftUI view for Surface Access
-                // Pass the actual user zoom scale for counter-scaling text/strokes
-                SurfaceAccessMapView(zoomScale: zoomScale)
-            } else {
-                // Use PDF images for other floors
-                Image(assetName)
-                    .resizable()
-                    .scaledToFit()
+        // OPTIMIZATION: Only render visible floors
+        if shouldRender {
+            Group {
+                switch floorNumber {
+                case Constants.Floors.surfaceNumber:
+                    // Use native SwiftUI view for Surface
+                    SurfaceMapView(
+                        zoomScale: zoomScale,
+                        isOutOfFocus: isOutOfFocus,
+                        offset: Constants.MapOffsets.surfaceOffset
+                    )
+                    
+                case Constants.Floors.surfaceAccessNumber:
+                    // Use native SwiftUI view for Surface Access
+                    SurfaceAccessMapView(
+                        zoomScale: zoomScale,
+                        isOutOfFocus: isOutOfFocus,
+                        offset: Constants.MapOffsets.surfaceAccessOffset
+                    )
+                    
+                case Constants.Floors.labsNumber:
+                    // Use native SwiftUI view for Labs
+                    LabsMapView(
+                        zoomScale: zoomScale,
+                        isOutOfFocus: isOutOfFocus,
+                        offset: Constants.MapOffsets.labsOffset
+                    )
+                    
+                case Constants.Floors.maintenanceNumber:
+                    // Use native SwiftUI view for Maintenance
+                    MaintenanceMapView(
+                        zoomScale: zoomScale,
+                        isOutOfFocus: isOutOfFocus,
+                        offset: Constants.MapOffsets.maintenanceOffset
+                    )
+                    
+                default:
+                    // Fallback to empty view
+                    Color.clear
+                }
             }
+            .frame(
+                width: Constants.Layout.floorPlanWidth,
+                height: Constants.Layout.floorPlanHeight
+            )
+            .opacity(opacity)
+            .blur(radius: blurRadius)
+            .offset(parallaxOffset)
+            .scaleEffect(parallaxScale)
+            // Temporarily disable drawingGroup to debug clipping issues
+            // .conditionalDrawingGroup(enabled: currentFloor == floorNumber && zoomScale >= 0.5 && zoomScale < 2.0)
+        } else {
+            // Don't render invisible floors at all
+            Color.clear
+                .frame(width: 0, height: 0)
         }
-        .frame(
-            width: Constants.Layout.floorPlanWidth,
-            height: Constants.Layout.floorPlanHeight
-        )
-        .opacity(opacity)
-        .blur(radius: blurRadius)
-        .offset(parallaxOffset)
-        .scaleEffect(parallaxScale)
     }
     
     // MARK: - Computed Properties
     
-    /// Asset name for the floor plan image
-    private var assetName: String {
-        switch floorNumber {
-        case Constants.Floors.maintenanceNumber:
-            return Constants.Assets.FloorPlans.maintenance
-        case Constants.Floors.labsNumber:
-            return Constants.Assets.FloorPlans.labs
-        case Constants.Floors.surfaceAccessNumber:
-            return Constants.Assets.FloorPlans.surfaceAccess
-        case Constants.Floors.surfaceNumber:
-            return Constants.Assets.FloorPlans.surface
-        default:
-            return ""
+    /// Whether this floor should be rendered at all (optimization)
+    private var shouldRender: Bool {
+        // Only render current floor and adjacent floor
+        if currentFloor == floorNumber {
+            return true
+        } else if floorNumber == currentFloor + 1 {
+            return true
+        } else if currentFloor == Constants.Floors.maintenanceNumber && floorNumber == Constants.Floors.labsNumber {
+            return true
         }
+        return false
+    }
+    
+    /// Whether this floor is out of focus (not the current floor)
+    private var isOutOfFocus: Bool {
+        currentFloor != floorNumber
     }
     
     /// Opacity of the floor layer based on current floor selection
@@ -98,5 +136,18 @@ struct FloorLayerView: View {
     /// Parallax scale based on zoom level
     private var parallaxScale: CGFloat {
         return 1.0 + (zoomScale - 1.0) * parallaxConfig.zoomScale
+    }
+}
+
+// MARK: - View Extension for Conditional DrawingGroup
+extension View {
+    /// Conditionally applies drawingGroup based on a boolean flag
+    @ViewBuilder
+    func conditionalDrawingGroup(enabled: Bool) -> some View {
+        if enabled {
+            self.drawingGroup(opaque: false, colorMode: .nonLinear)
+        } else {
+            self
+        }
     }
 }

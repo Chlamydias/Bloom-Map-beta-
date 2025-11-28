@@ -23,16 +23,16 @@ struct LoadingView: View {
     
     var body: some View {
         ZStack {
-            Color.crtBackground
+            Color.dark
                 .ignoresSafeArea()
             
             VStack(spacing: Constants.Layout.standardPadding) {
                 // CRT monitor frame
                 Image(systemName: Constants.Assets.System.display)
                     .font(.system(size: Constants.Loading.iconSize))
-                    .foregroundColor(.crtGreen)
+                    .foregroundColor(.main)
                     .shadow(
-                        color: .crtGreen.opacity(Constants.Loading.iconShadowOpacity),
+                        color: .main.opacity(Constants.Loading.iconShadowOpacity),
                         radius: Constants.Loading.iconShadowRadius
                     )
                 
@@ -44,7 +44,7 @@ struct LoadingView: View {
                             weight: Constants.Typography.BodyLarge.weight,
                             design: Constants.Typography.BodyLarge.design
                         ))
-                        .foregroundColor(.crtGreen)
+                        .foregroundColor(.main)
                     
                     if showCursor {
                         Text("█")
@@ -53,11 +53,11 @@ struct LoadingView: View {
                                 weight: Constants.Typography.BodyLarge.weight,
                                 design: Constants.Typography.BodyLarge.design
                             ))
-                            .foregroundColor(.crtGreen)
+                            .foregroundColor(.main)
                     }
                 }
                 .shadow(
-                    color: .crtGreen.opacity(Constants.Loading.textShadowOpacity),
+                    color: .main.opacity(Constants.Loading.textShadowOpacity),
                     radius: Constants.Loading.textShadowRadius
                 )
                 .frame(height: Constants.Loading.textHeight)
