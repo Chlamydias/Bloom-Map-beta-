@@ -17,7 +17,10 @@ struct UIOverlayView: View {
     
     // MARK: - Required Objects
     @ObservedObject var motionManager: MotionManager
+<<<<<<< Updated upstream
     @ObservedObject var animationCoordinator: AnimationCoordinator
+=======
+>>>>>>> Stashed changes
     let haptic: UIImpactFeedbackGenerator
     
     // MARK: - Callbacks
@@ -31,6 +34,14 @@ struct UIOverlayView: View {
     var mapKeyHorizontalOffset: CGFloat = 16
     var mapKeyVerticalOffset: CGFloat = 16
     
+<<<<<<< Updated upstream
+=======
+    // Zoom debug view customization
+    var zoomDebugStrokeWidth: CGFloat = 4
+    var zoomDebugHorizontalOffset: CGFloat = 18
+    var zoomDebugVerticalOffset: CGFloat = 14
+    
+>>>>>>> Stashed changes
     // Main border customization
     var mainBorderWidth: CGFloat = 4
     var mainBorderCornerRadius: CGFloat = 30
@@ -72,10 +83,21 @@ struct UIOverlayView: View {
             // Base UI content (fills, strokes, text all rendered)
             uiContent
                 .ignoresSafeArea()
+<<<<<<< Updated upstream
+=======
+            
+            // Animated distortion line overlay (only affects strokes, not fills)
+            if crtSettings.distortionLine.enabled {
+                uiContentStrokesOnly
+                    .ignoresSafeArea()
+                    .crtDistortionLine(settings: crtSettings.distortionLine)
+            }
+>>>>>>> Stashed changes
         }
         // CRT Scanlines overlay (applied to everything)
         .overlay {
             if crtSettings.enableScanlines {
+<<<<<<< Updated upstream
                 CRTScanlinesOverlay(animationCoordinator: animationCoordinator)
             }
         }
@@ -94,6 +116,9 @@ struct UIOverlayView: View {
                     blurRadius: crtSettings.distortionLine.blurRadius,
                     blurHeight: crtSettings.distortionLine.blurHeight
                 )
+=======
+                CRTScanlinesOverlay()
+>>>>>>> Stashed changes
             }
         }
         // Main border overlay (with chromatic aberration matching UI elements)
@@ -112,6 +137,19 @@ struct UIOverlayView: View {
         }
     }
     
+<<<<<<< Updated upstream
+=======
+    // MARK: - Strokes-Only Content
+    
+    /// UI content with fills made transparent - only shows strokes and text
+    /// This is achieved by rendering the content twice and using blend modes
+    private var uiContentStrokesOnly: some View {
+        uiContent
+            // Make this layer use the "difference" blend to subtract fills
+            .drawingGroup()
+    }
+    
+>>>>>>> Stashed changes
     // MARK: - UI Content
     
     /// All UI elements without CRT effects (effects applied uniformly at the parent level)
@@ -171,10 +209,22 @@ struct UIOverlayView: View {
                 HStack {
                     Spacer()
                     VStack {
+<<<<<<< Updated upstream
                         ZoomDebugView(zoomScale: zoomScale)
                             .onTapGesture {
                                 onResetZoom()
                             }
+=======
+                        ZoomDebugView(
+                            zoomScale: zoomScale,
+                            strokeWidth: zoomDebugStrokeWidth,
+                            horizontalOffset: zoomDebugHorizontalOffset,
+                            verticalOffset: zoomDebugVerticalOffset
+                        )
+                        .onTapGesture {
+                            onResetZoom()
+                        }
+>>>>>>> Stashed changes
                         Spacer()
                     }
                 }
@@ -203,7 +253,11 @@ struct ConditionalChromaticAberration: ViewModifier {
                 )
                 .modifier(
                     IntenseChromaticAberrationModifier(
+<<<<<<< Updated upstream
                         animationCoordinator: AnimationCoordinator(),
+=======
+                        motionManager: motionManager,
+>>>>>>> Stashed changes
                         reducedIntensity: reducedIntensity
                     )
                 )
@@ -213,6 +267,7 @@ struct ConditionalChromaticAberration: ViewModifier {
     }
 }
 
+<<<<<<< Updated upstream
 // MARK: - Tight Intense Chromatic Aberration Modifier
 /// ViewModifier that creates an intense chromatic aberration effect with custom parameters
 /// This variant allows customization of chromatic strength and contrast intensity
@@ -228,6 +283,8 @@ struct TightIntenseChromaticAberrationModifier: ViewModifier {
     }
 }
 
+=======
+>>>>>>> Stashed changes
 // MARK: - Distortion Line Settings
 /// Settings for the animated distortion line effect
 struct DistortionLineSettings {
@@ -403,7 +460,10 @@ struct CRTEffectSettings {
     @Previewable @State var showIndex = false
     @Previewable @State var zoomScale: CGFloat = 1.0
     @Previewable @StateObject var motionManager = MotionManager()
+<<<<<<< Updated upstream
     @Previewable @StateObject var animationCoordinator = AnimationCoordinator()
+=======
+>>>>>>> Stashed changes
     
     ZStack {
         Color.crtBackground
@@ -414,7 +474,10 @@ struct CRTEffectSettings {
             showIndex: $showIndex,
             zoomScale: $zoomScale,
             motionManager: motionManager,
+<<<<<<< Updated upstream
             animationCoordinator: animationCoordinator,
+=======
+>>>>>>> Stashed changes
             haptic: UIImpactFeedbackGenerator(style: .medium),
             onSelectLevelPressed: { showIndex.toggle() },
             onResetZoom: { zoomScale = 1.0 },

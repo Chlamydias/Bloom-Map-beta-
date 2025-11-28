@@ -17,8 +17,33 @@ struct ContentView: View {
     @State private var selectedRoom: Room?
     @State private var showRoomDetail = false
     @StateObject private var motionManager = MotionManager()
+<<<<<<< Updated upstream
     @StateObject private var animationCoordinator = AnimationCoordinator()
 
+=======
+    
+    // Map key customization
+    @State private var mapKeyStrokeWidth: CGFloat = 4
+    @State private var mapKeyHorizontalOffset: CGFloat = 16
+    @State private var mapKeyVerticalOffset: CGFloat = 16
+    
+    // Zoom debug view customization
+    @State private var zoomDebugStrokeWidth: CGFloat = 4
+    @State private var zoomDebugHorizontalOffset: CGFloat = 18
+    @State private var zoomDebugVerticalOffset: CGFloat = 16.5
+    
+    // Main border customization
+    @State private var mainBorderWidth: CGFloat = 4
+    @State private var mainBorderCornerRadius: CGFloat = 30  // iPad physical corner radius
+    
+    // Bottom bar customization
+    @State private var bottomBarStrokeWidth: CGFloat = 4
+    @State private var bottomBarVerticalOffset: CGFloat = 0
+    
+    // CRT effect settings - adjust these to change all UI overlay effects at once
+    @State private var crtSettings = CRTEffectSettings.intense // Try .standard, .intense, .minimal, or .none
+    
+>>>>>>> Stashed changes
     private let haptic = UIImpactFeedbackGenerator(style: .medium)
     
     var body: some View {
@@ -55,14 +80,21 @@ struct ContentView: View {
             Color.crtBackground
                 .ignoresSafeArea()
             
-            // Map layers
-            mapView
+            // Map container with all floor layers
+            MapContainerView(
+                currentFloor: $currentFloor,
+                zoomScale: $zoomScale,
+                contentOffset: $contentOffset,
+                motionManager: motionManager
+            )
             
-            // Bottom navigation bar
-            BottomBar(
-                currentFloor: currentFloor,
-                showIndex: showIndex,
+            // UI overlay with all interface elements
+            UIOverlayView(
+                currentFloor: $currentFloor,
+                showIndex: $showIndex,
+                zoomScale: $zoomScale,
                 motionManager: motionManager,
+<<<<<<< Updated upstream
                 onSelectLevelPressed: toggleIndex
             )
             .chromaticAberration(
@@ -122,12 +154,30 @@ struct ContentView: View {
                 .padding(.leading, 0)
                 .padding(.trailing, 20)
             }
+=======
+                haptic: haptic,
+                onSelectLevelPressed: toggleIndex,
+                onResetZoom: resetZoom,
+                mapKeyStrokeWidth: mapKeyStrokeWidth,
+                mapKeyHorizontalOffset: mapKeyHorizontalOffset,
+                mapKeyVerticalOffset: mapKeyVerticalOffset,
+                zoomDebugStrokeWidth: zoomDebugStrokeWidth,
+                zoomDebugHorizontalOffset: zoomDebugHorizontalOffset,
+                zoomDebugVerticalOffset: zoomDebugVerticalOffset,
+                mainBorderWidth: mainBorderWidth,
+                mainBorderCornerRadius: mainBorderCornerRadius,
+                bottomBarStrokeWidth: bottomBarStrokeWidth,
+                bottomBarVerticalOffset: bottomBarVerticalOffset,
+                crtSettings: crtSettings
+            )
+>>>>>>> Stashed changes
         }
         .ignoresSafeArea()
         .background(Color.crtBackground.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
+<<<<<<< Updated upstream
         .overlay {
             CRTScanlinesOverlay(animationCoordinator: animationCoordinator)
         }
@@ -182,6 +232,8 @@ struct ContentView: View {
                 )
             }
         }
+=======
+>>>>>>> Stashed changes
     }
 
     /// Returns only the floors that should be rendered (current + adjacent below)
@@ -218,14 +270,25 @@ struct ContentView: View {
         }
     }
     
+<<<<<<< Updated upstream
     /// Handles notes button press
     private func handleNotesPressed() {
         // TODO: Implement notes functionality
     }
     
+=======
+>>>>>>> Stashed changes
     /// Toggles the floor index overlay
     private func toggleIndex() {
         showIndex.toggle()
+    }
+    
+    /// Resets zoom to 100% (1.0x)
+    private func resetZoom() {
+        withAnimation(.easeInOut(duration: Constants.Animation.standard)) {
+            zoomScale = 1.0
+        }
+        haptic.impactOccurred()
     }
     
     /// Simulates loading delay
@@ -240,25 +303,89 @@ struct ContentView: View {
 
 // MARK: - Zoom Debug View
 struct ZoomDebugView: View {
+    // MARK: - Required Properties
     let zoomScale: CGFloat
     
+    // MARK: - Configurable Properties
+    
+    /// The width of the stroke border around the debug view
+    var strokeWidth: CGFloat = 1
+    
+    /// Horizontal offset from the trailing edge (negative values move left, positive moves right)
+    var horizontalOffset: CGFloat = 0
+    
+    /// Vertical offset from the top edge (negative values move up, positive moves down)
+    var verticalOffset: CGFloat = 0
+    
+    // MARK: - Private Properties
+    
+    @State private var detectedCornerRadius: CGFloat?
+    
+    /// Get the actual display corner radius from the device screen
+    private var displayCornerRadius: CGFloat {
+        // Use detected corner radius if available, otherwise fallback to default
+        if let detected = detectedCornerRadius {
+            return detected
+        }
+        
+        // Try to get corner radius from the key window
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let window = windowScene.windows.first {
+            // Access the private _cornerRadius property via KVC
+            if let radius = window.value(forKey: "_" + "cornerRadius") as? CGFloat, radius > 0 {
+                return radius
+            }
+        }
+        
+        // Fallback to typical iPad display corner radius
+        return 39
+    }
+    
+    /// Calculate the effective corner radius based on offset from the screen edge
+    /// As the view moves away from the corner, the radius should decrease to maintain
+    /// the appearance of following the viewport's contour
+    private var effectiveCornerRadius: CGFloat {
+        // Calculate the distance from the corner (using Pythagorean theorem for diagonal offset)
+        let offsetDistance = sqrt(pow(horizontalOffset, 2) + pow(verticalOffset, 2))
+        
+        // Decrease corner radius proportionally to the offset
+        // The radius decreases as we move away from the corner to maintain contour
+        let adjustedRadius = max(0, displayCornerRadius - offsetDistance)
+        
+        return adjustedRadius
+    }
+    
     var body: some View {
-        VStack(alignment: .trailing, spacing: 4) {
+        VStack(alignment: .trailing, spacing: 8) {
             Text("ZOOM")
                 .smallStyle()
-                .foregroundColor(Color.coralRed.opacity(Constants.Typography.Opacity.low))
+                .foregroundColor(Color.white.opacity(Constants.Typography.Opacity.low))
             
             Text(String(format: "%.2fx", zoomScale))
                 .bodyStyle()
-                .foregroundColor(Color.coralRed)
+                .foregroundColor(Color.white)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Color.crtBackground.opacity(0.8))
-        .overlay(
-            RoundedRectangle(cornerRadius: 4)
-                .stroke(Color.coralRed.opacity(0.3), lineWidth: 1)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color.dark.opacity(1))
+        .clipShape(
+            UnevenRoundedRectangle(
+                topLeadingRadius: 0,
+                bottomLeadingRadius: 0,
+                bottomTrailingRadius: 0,
+                topTrailingRadius: effectiveCornerRadius
+            )
         )
+        .overlay(
+            UnevenRoundedRectangle(
+                topLeadingRadius: 0,
+                bottomLeadingRadius: 0,
+                bottomTrailingRadius: 0,
+                topTrailingRadius: effectiveCornerRadius
+            )
+            .stroke(Color.main.opacity(1), lineWidth: strokeWidth)
+        )
+        .offset(x: -horizontalOffset, y: verticalOffset)
     }
 }
 
@@ -362,6 +489,62 @@ struct IntenseChromaticAberrationModifier: ViewModifier {
                             )
                     )
                     .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+// MARK: - Tight Intense Chromatic Aberration Modifier
+/// ViewModifier with customizable chromatic aberration strength for the scan line effect
+struct TightIntenseChromaticAberrationModifier: ViewModifier {
+    let motionManager: MotionManager
+    var chromaticStrength: Float = 2.0
+    var contrastIntensity: Float = 1.0
+    
+    func body(content: Content) -> some View {
+        GeometryReader { geometry in
+            ZStack {
+                // Original content
+                content
+                
+                // Intense effects layer that follows the scan line
+                TimelineView(.animation) { timeline in
+                    let progress = (timeline.date.timeIntervalSinceReferenceDate
+                        .truncatingRemainder(dividingBy: Constants.CRTEffects.distortionSpeed)
+                        / Constants.CRTEffects.distortionSpeed)
+                    let startY: CGFloat = -Constants.CRTEffects.distortionHeight
+                    let endY: CGFloat = geometry.size.height + Constants.CRTEffects.distortionHeight
+                    let currentY = startY + (CGFloat(progress) * (endY - startY))
+                    
+                    content
+                        .horizontalChromaticAberration(strength: chromaticStrength)
+                        .extremeContrast(intensity: contrastIntensity)
+                        .mask(
+                            Rectangle()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            .clear,
+                                            .black.opacity(0.3),
+                                            .black.opacity(0.7),
+                                            .black.opacity(1.0),
+                                            .black.opacity(1.0)
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                                .frame(
+                                    width: geometry.size.width,
+                                    height: Constants.CRTEffects.intenseEffectsHeight
+                                )
+                                .position(
+                                    x: geometry.size.width / 2,
+                                    y: currentY - (Constants.CRTEffects.intenseEffectsHeight / 2)
+                                )
+                        )
+                        .allowsHitTesting(false)
+                }
             }
         }
     }

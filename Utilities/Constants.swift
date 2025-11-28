@@ -52,6 +52,15 @@ enum Constants {
         static let loadingDelay: Double = 1.5
     }
     
+    // MARK: - Map Offsets
+    /// Base offsets for each floor map to control overlap positioning
+    enum MapOffsets {
+        static let maintenanceOffset: CGSize = CGSize(width: 175, height: 550)
+        static let labsOffset: CGSize = CGSize(width: 500, height: 500)
+        static let surfaceAccessOffset: CGSize = CGSize(width: 2100, height: 1150)
+        static let surfaceOffset: CGSize = CGSize(width: 2450, height: -200)
+    }
+    
     // MARK: - Parallax Settings
     enum Parallax {
         static let adjacentFloorOpacity: Double = 0.1
@@ -126,6 +135,12 @@ enum Constants {
         static let surfacePitchMultiplier: Double = 60
         static let surfaceOffsetScale: Double = 0.01
         static let surfaceZoomScale: Double = 0.04
+<<<<<<< Updated upstream
+=======
+        
+        static let adjacentFloorOpacity: Double = 0.2
+        static let adjacentFloorBlur: CGFloat = 2
+>>>>>>> Stashed changes
     }
     
     // MARK: - CRT Effects
@@ -138,8 +153,9 @@ enum Constants {
         static let noiseOpacity: Double = 0.02
         
         // Chromatic Aberration
-        static let chromaticAberrationStrength: Float = 0.5
-        static let chromaticAberrationGyroMultiplier: Double = 2.0
+        static let chromaticAberrationStrength: Float = 1.5
+        static let mapKeyChromaticAberrationStrength: Float = 1.5
+        static let chromaticAberrationGyroMultiplier: Double = 1.5
         
         // Distortion Line
         static let distortionSpeed: Double = 5.0
@@ -161,7 +177,7 @@ enum Constants {
     enum Typography {
         // Font Sizes
         static let heroSize: CGFloat = 28
-        static let titleSize: CGFloat = 22
+        static let titleSize: CGFloat = 18
         static let subtitleSize: CGFloat = 20
         static let bodySize: CGFloat = 16
         static let bodyLargeSize: CGFloat = 18
@@ -274,42 +290,88 @@ enum Constants {
         static let roomTextPaddingVertical: CGFloat = 4
         
         // Room Text Zoom Thresholds
-        static let roomTextHideZoom: CGFloat = 0.35
-        static let roomTextMinZoom: CGFloat = 0.5
-        static let roomTextMinSize: CGFloat = 10
-        static let roomTextMaxZoom: CGFloat = 1.0
-        static let roomTextMaxSize: CGFloat = 16
+        static let roomTextHideZoom: CGFloat = 0.30      // Below this: hidden
+        static let roomTextMinZoom: CGFloat = 0.45       // At this zoom: 10pt (minimum)
+        static let roomTextMinSize: CGFloat = 10         // Minimum text size (never smaller)
+        static let roomTextMaxZoom: CGFloat = 1.0        // At 100%+: 18pt
+        static let roomTextMaxSize: CGFloat = 18         // Maximum text size at 100%
+        
+        // Overline Text (smaller than room text, different thresholds)
+        static let overlineTextHideZoom: CGFloat = 0.40  // Below this: hidden
+        static let overlineTextMinSize: CGFloat = 8      // Minimum at 40% zoom
+        static let overlineTextMaxSize: CGFloat = 12     // Maximum at 45%+ zoom
         
         // Minimum readable text size (below this, text will be hidden)
         static let minimumReadableTextSize: CGFloat = 6
         
-        /// Calculate room text size based on zoom level
-        /// - Returns 0 if calculated size would be below minimumReadableTextSize
-        /// - At zoom < 0.35: returns 0 (hidden)
-        /// - At zoom = 0.5: returns 10pts
-        /// - At zoom = 1.0: returns 16pts
-        /// - Interpolates between these values
+        // OPTIMIZATION: Cache for text size calculations
+        private static var textSizeCache: [CGFloat: CGFloat] = [:]
+        private static var overlineSizeCache: [CGFloat: CGFloat] = [:]
+        
+        /// Calculate room text size based on zoom level (with caching)
+        /// - Returns 0 if zoom is below 0.30 (hidden)
+        /// - At zoom < 0.30: returns 0 (hidden)
+        /// - At zoom 0.30 to 0.45: interpolates from 10pt to 18pt
+        /// - At zoom 0.45 to 1.0+: stays at 18pt
         static func roomTextSize(for zoomScale: CGFloat) -> CGFloat {
-            var calculatedSize: CGFloat
+            // Round to 2 decimal places for cache key
+            let cacheKey = round(zoomScale * 100) / 100
             
-            if zoomScale < roomTextHideZoom {
-                calculatedSize = 0 // Hide text
-            } else if zoomScale < roomTextMinZoom {
-                // Interpolate between 0 and 10pts (from 0.35 to 0.5 zoom)
-                let progress = (zoomScale - roomTextHideZoom) / (roomTextMinZoom - roomTextHideZoom)
-                calculatedSize = roomTextMinSize * progress
-            } else if zoomScale <= roomTextMaxZoom {
-                // Interpolate between 10pts and 16pts (from 0.5 to 1.0 zoom)
-                let progress = (zoomScale - roomTextMinZoom) / (roomTextMaxZoom - roomTextMinZoom)
-                calculatedSize = roomTextMinSize + (roomTextMaxSize - roomTextMinSize) * progress
-            } else {
-                // Above 1.0 zoom, keep growing proportionally
-                let extraZoom = zoomScale - roomTextMaxZoom
-                calculatedSize = roomTextMaxSize + (roomTextMaxSize - roomTextMinSize) * extraZoom
+            if let cached = textSizeCache[cacheKey] {
+                return cached
             }
             
-            // Hide text if it would be below the minimum readable size
-            return calculatedSize < minimumReadableTextSize ? 0 : calculatedSize
+            let result: CGFloat
+            if zoomScale < roomTextHideZoom {
+                // Below 30%: hidden
+                result = 0
+            } else if zoomScale < roomTextMinZoom {
+                // Between 30% and 45%: scale from 10pt to 18pt
+                let progress = (zoomScale - roomTextHideZoom) / (roomTextMinZoom - roomTextHideZoom)
+                result = roomTextMinSize + (roomTextMaxSize - roomTextMinSize) * progress
+            } else {
+                // At 45% and above: stay at 18pt
+                result = roomTextMaxSize
+            }
+            
+            textSizeCache[cacheKey] = result
+            return result
+        }
+        
+        /// Calculate overline text size based on zoom level (with caching)
+        /// - Returns 0 if zoom is below 0.40 (hidden)
+        /// - At zoom < 0.40: returns 0 (hidden)
+        /// - At zoom 0.40 to 0.45: interpolates from 8pt to 12pt
+        /// - At zoom 0.45 to 1.0+: stays at 12pt
+        static func overlineTextSize(for zoomScale: CGFloat) -> CGFloat {
+            // Round to 2 decimal places for cache key
+            let cacheKey = round(zoomScale * 100) / 100
+            
+            if let cached = overlineSizeCache[cacheKey] {
+                return cached
+            }
+            
+            let result: CGFloat
+            if zoomScale < overlineTextHideZoom {
+                // Below 40%: hidden
+                result = 0
+            } else if zoomScale < roomTextMinZoom {
+                // Between 40% and 45%: scale from 8pt to 12pt
+                let progress = (zoomScale - overlineTextHideZoom) / (roomTextMinZoom - overlineTextHideZoom)
+                result = overlineTextMinSize + (overlineTextMaxSize - overlineTextMinSize) * progress
+            } else {
+                // At 45% and above: stay at 12pt
+                result = overlineTextMaxSize
+            }
+            
+            overlineSizeCache[cacheKey] = result
+            return result
+        }
+        
+        /// Clear text size caches (call when needed)
+        static func clearTextSizeCache() {
+            textSizeCache.removeAll()
+            overlineSizeCache.removeAll()
         }
         
         // Room Strokes

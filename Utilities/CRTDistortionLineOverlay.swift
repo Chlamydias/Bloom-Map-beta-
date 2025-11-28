@@ -3,6 +3,7 @@
 //  Bloom Map
 //
 //  CRT distortion effect with trailing static and chromatic aberration
+//  NOTE: DistortionLineSettings struct is defined in UIOverlayView.swift
 //
 
 import SwiftUI
@@ -232,6 +233,39 @@ struct IntenseEffectsMask: View {
     }
 }
 
+// MARK: - Color Inversion Mask
+/// Reveals color inversion effect above the scan line (trailing behind it)
+struct ColorInversionMask: View {
+    let position: CGFloat
+    let effectHeight: CGFloat
+    
+    var body: some View {
+        GeometryReader { geometry in
+            Rectangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            .clear,
+                            .black.opacity(0.1),
+                            .black.opacity(0.4),
+                            .black.opacity(0.7),
+                            .black.opacity(1.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: geometry.size.width, height: effectHeight)
+                .position(
+                    x: geometry.size.width / 2,
+                    // Position so the bottom edge (full opacity) is at the scan line
+                    // and the effect extends upward
+                    y: position - (effectHeight / 2)
+                )
+        }
+    }
+}
+
 // MARK: - Chromatic Aberration Helper Extension
 extension View {
     /// Conditionally applies chromatic aberration effect
@@ -256,6 +290,110 @@ extension View {
     }
 }
 
+<<<<<<< Updated upstream
 // NOTE: The crtDistortionLine view extension was removed as part of the
 // AnimationCoordinator refactoring. Use CRTDistortionLineOverlay directly
 // with an AnimationCoordinator instance instead.
+=======
+// MARK: - View Extension for Easy Application
+extension View {
+    /// Applies CRT distortion line effect using a settings object (PREFERRED)
+    func crtDistortionLine(settings: DistortionLineSettings) -> some View {
+        crtDistortionLine(
+            speed: settings.speed,
+            height: settings.height,
+            intensity: settings.intensity,
+            staticTrailHeight: settings.staticTrailHeight,
+            staticIntensity: settings.staticIntensity,
+            staticDensity: settings.staticDensity,
+            chromaticAberrationEnabled: settings.chromaticEnabled,
+            chromaticStrength: settings.chromaticStrength,
+            chromaticOffset: settings.chromaticOffset,
+            blurRadius: settings.blurRadius,
+            blurHeight: settings.blurHeight,
+            intenseEffectsHeight: settings.intenseEffectsHeight,
+            horizontalChromaticStrength: settings.horizontalChromaticStrength,
+            contrastIntensity: settings.contrastIntensity,
+            colorInversionEnabled: settings.colorInversionEnabled,
+            colorInversionHeight: settings.colorInversionHeight,
+            colorInversionIntensity: settings.colorInversionIntensity
+        )
+    }
+    
+    /// Applies CRT distortion line effect with trailing static and optional chromatic aberration
+    func crtDistortionLine(
+        speed: Double = Constants.CRTEffects.distortionSpeed,
+        height: CGFloat = Constants.CRTEffects.distortionHeight,
+        intensity: CGFloat = Constants.CRTEffects.distortionIntensity,
+        staticTrailHeight: CGFloat = Constants.CRTEffects.staticTrailHeight,
+        staticIntensity: Double = Constants.CRTEffects.staticIntensity,
+        staticDensity: Double = Constants.CRTEffects.staticDensity,
+        chromaticAberrationEnabled: Bool = false,
+        chromaticStrength: Float = Constants.CRTEffects.horizontalChromaticStrength,
+        chromaticOffset: CGPoint = CGPoint(
+            x: Constants.CRTEffects.chromaticOffsetX,
+            y: Constants.CRTEffects.chromaticOffsetY
+        ),
+        blurRadius: CGFloat = Constants.CRTEffects.blurRadius,
+        blurHeight: CGFloat = Constants.CRTEffects.blurHeight,
+        intenseEffectsHeight: CGFloat = Constants.CRTEffects.intenseEffectsHeight,
+        horizontalChromaticStrength: Float = Constants.CRTEffects.horizontalChromaticStrength,
+        contrastIntensity: Float = Constants.CRTEffects.contrastIntensity,
+        colorInversionEnabled: Bool = false,
+        colorInversionHeight: CGFloat = 100,
+        colorInversionIntensity: Float = 1.0
+    ) -> some View {
+        ZStack {
+            // Original content (always visible)
+            self
+            
+            // Consolidated TimelineView for all effects
+            TimelineView(.animation) { timeline in
+                let progress = (timeline.date.timeIntervalSinceReferenceDate
+                    .truncatingRemainder(dividingBy: speed) / speed)
+                let startY: CGFloat = -height
+                let endY: CGFloat = UIScreen.main.bounds.height + height
+                let currentY = startY + (CGFloat(progress) * (endY - startY))
+                
+                ZStack {
+                    // Blurred version of content (masked to only show where trail is)
+                    self
+                        .blur(radius: blurRadius)
+                        .mask(BlurMaskShape(position: currentY, blurHeight: blurHeight))
+                        .allowsHitTesting(false)
+                    
+                    // Color inversion layer (applied around the scan line)
+                    if colorInversionEnabled {
+                        self
+                            .colorInversion(intensity: colorInversionIntensity)
+                            .mask(ColorInversionMask(position: currentY, effectHeight: colorInversionHeight))
+                            .allowsHitTesting(false)
+                    }
+                    
+                    // Intense effects layer (chromatic aberration + contrast) near scan line
+                    self
+                        .horizontalChromaticAberration(strength: horizontalChromaticStrength)
+                        .extremeContrast(intensity: contrastIntensity)
+                        .mask(IntenseEffectsMask(position: currentY, effectHeight: intenseEffectsHeight))
+                        .allowsHitTesting(false)
+                }
+            }
+            
+            // CRT effects overlay (static, scan line, etc.)
+            CRTDistortionLineOverlay(
+                speed: speed,
+                height: height,
+                intensity: intensity,
+                staticTrailHeight: staticTrailHeight,
+                staticIntensity: staticIntensity,
+                staticDensity: staticDensity,
+                chromaticAberrationEnabled: chromaticAberrationEnabled,
+                chromaticStrength: chromaticStrength,
+                chromaticOffset: chromaticOffset,
+                blurRadius: blurRadius,
+                blurHeight: blurHeight
+            )
+        }
+    }
+}
+>>>>>>> Stashed changes

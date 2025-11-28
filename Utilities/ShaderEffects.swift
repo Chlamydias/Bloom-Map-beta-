@@ -225,6 +225,7 @@ extension View {
     }
 }
 
+<<<<<<< Updated upstream
 // MARK: - Static Noise Effect
 /// GPU-accelerated static noise for CRT scan line trail effect
 /// Replaces CPU-intensive Canvas drawing with shader-based noise generation
@@ -244,6 +245,21 @@ struct StaticNoiseEffect: ViewModifier {
                         .float(density),
                         .float(trailHeight)
                     )
+=======
+// MARK: - Color Inversion Effect
+/// Inverts colors for scan line effect
+struct ColorInversionEffect: ViewModifier {
+    let intensity: Float
+    
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content
+                .layerEffect(
+                    ShaderLibrary.colorInversion(
+                        .float(intensity)
+                    ),
+                    maxSampleOffset: .zero
+>>>>>>> Stashed changes
                 )
         } else {
             content
@@ -252,6 +268,7 @@ struct StaticNoiseEffect: ViewModifier {
 }
 
 extension View {
+<<<<<<< Updated upstream
     /// Applies GPU-accelerated static noise effect
     /// - Parameters:
     ///   - time: Animation time for noise variation
@@ -270,5 +287,11 @@ extension View {
             density: density,
             trailHeight: trailHeight
         ))
+=======
+    /// Applies color inversion effect
+    /// - Parameter intensity: Inversion intensity from 0.0 (no inversion) to 1.0 (full inversion)
+    func colorInversion(intensity: Float = 1.0) -> some View {
+        modifier(ColorInversionEffect(intensity: intensity))
+>>>>>>> Stashed changes
     }
 }

@@ -4,4 +4,10 @@
    <FileRef
       location = "self:">
    </FileRef>
+   <FileRef
+      location = "group:OptimizedLabsMapView.swift">
+   </FileRef>
+   <FileRef
+      location = "group:MapRenderingOptimizations.swift">
+   </FileRef>
 </Workspace>

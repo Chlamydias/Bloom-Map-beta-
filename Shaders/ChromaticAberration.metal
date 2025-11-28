@@ -212,6 +212,7 @@ using namespace metal;
     return half4(contrastedColor, color.a);
 }
 
+<<<<<<< Updated upstream
 // MARK: - Static Noise Effect
 /// GPU-accelerated static noise for CRT scan line trail effect
 /// Replaces CPU-intensive Canvas drawing with shader-based noise generation
@@ -249,5 +250,24 @@ using namespace metal;
     half3 crtGreen = half3(0.2, 1.0, 0.3);
 
     return half4(crtGreen * alpha, alpha);
+=======
+[[ stitchable ]] half4 colorInversion(
+    float2 position,
+    SwiftUI::Layer layer,
+    float intensity
+) {
+    // Sample the original color
+    half4 color = layer.sample(position);
+    
+    // Invert RGB channels (1.0 - value)
+    half3 inverted = half3(1.0) - color.rgb;
+    
+    // Mix between original and inverted based on intensity
+    // intensity = 0.0: no inversion, intensity = 1.0: full inversion
+    half3 result = mix(color.rgb, inverted, intensity);
+    
+    // Preserve alpha
+    return half4(result, color.a);
+>>>>>>> Stashed changes
 }
 
