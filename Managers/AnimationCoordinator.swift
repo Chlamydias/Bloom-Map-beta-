@@ -44,13 +44,13 @@ final class AnimationCoordinator: ObservableObject {
     // MARK: - Initialization
 
     init(
-        distortionSpeed: Double = Constants.CRTEffects.distortionSpeed,
-        distortionHeight: CGFloat = Constants.CRTEffects.distortionHeight,
-        scanlineHeight: CGFloat = Constants.CRTEffects.scanlineHeight
+        distortionSpeed: Double? = nil,
+        distortionHeight: CGFloat? = nil,
+        scanlineHeight: CGFloat? = nil
     ) {
-        self.distortionSpeed = distortionSpeed
-        self.distortionHeight = distortionHeight
-        self.scanlineHeight = scanlineHeight
+        self.distortionSpeed = distortionSpeed ?? Constants.CRTEffects.distortionSpeed
+        self.distortionHeight = distortionHeight ?? Constants.CRTEffects.distortionHeight
+        self.scanlineHeight = scanlineHeight ?? Constants.CRTEffects.scanlineHeight
 
         startDisplayLink()
     }
